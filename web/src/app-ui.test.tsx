@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { detectWebGLSupport } from "./scene3d/webglSupport";
 import type { PlayerView } from "./types";
 
 vi.mock("./api", () => ({
@@ -273,5 +274,6 @@ describe("Camelot Royal Avalon Drawer UI", () => {
       dockBtn.click();
     });
     expect(container.querySelectorAll("table.av-matrix-table")).toHaveLength(2);
+    expect(detectWebGLSupport()).toBe(false);
   });
 });

@@ -527,10 +527,13 @@ func (s *Server) handleSPA(w http.ResponseWriter, r *http.Request) {
 		if f, err := s.cfg.StaticFS.Open(cleanPath); err == nil {
 			defer f.Close()
 			if stat, statErr := f.Stat(); statErr == nil && !stat.IsDir() {
-				if ct := mime.TypeByExtension(path.Ext(cleanPath)); ct != "" {
+				ext := strings.ToLower(path.Ext(cleanPath))
+				if ext == ".glb" {
+					w.Header().Set("Content-Type", "model/gltf-binary")
+				} else if ct := mime.TypeByExtension(ext); ct != "" {
 					w.Header().Set("Content-Type", ct)
 				}
-				if strings.HasPrefix(cleanPath, "assets/") {
+				if strings.HasPrefix(cleanPath, "assets/") || strings.HasPrefix(cleanPath, "models/") {
 					w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 				}
 				data, readErr := io.ReadAll(f)

@@ -72,9 +72,14 @@
   --shadow-good-glow: 0 0 0 1.5px rgba(90, 162, 255, 0.65), 0 8px 22px rgba(59, 130, 246, 0.25);
   --shadow-evil-glow: 0 0 0 1.5px rgba(239, 89, 111, 0.65), 0 8px 22px rgba(239, 89, 111, 0.26);
 
-  --header-grad: linear-gradient(180deg, rgba(25, 36, 60, 0.97) 0%, rgba(14, 21, 36, 0.97) 100%);
+  --header-grad: linear-gradient(180deg, rgba(19, 27, 46, 0.96) 0%, rgba(10, 15, 28, 0.96) 100%);
+  --glass-hud-bg: rgba(9, 14, 26, 0.64);
+  --glass-hud-border: rgba(219, 180, 100, 0.28);
+  --glass-seat-bg: rgba(13, 20, 36, 0.78);
+  --vignette-edge: rgba(3, 6, 14, 0.56);
   --ambient-top: rgba(90, 162, 255, 0.12);
   --ambient-gold: rgba(219, 180, 100, 0.08);
+  --font-display: "Cinzel", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
 
   --radius-xl: 18px;
   --radius-lg: 14px;
@@ -149,6 +154,10 @@
     --shadow-evil-glow: 0 0 0 1.5px rgba(190, 18, 60, 0.55), 0 6px 16px rgba(190, 18, 60, 0.18);
 
     --header-grad: linear-gradient(180deg, #faf6ec 0%, #efe8d8 100%);
+    --glass-hud-bg: rgba(251, 248, 241, 0.74);
+    --glass-hud-border: rgba(158, 113, 27, 0.32);
+    --glass-seat-bg: rgba(252, 249, 243, 0.86);
+    --vignette-edge: rgba(132, 112, 82, 0.2);
     --ambient-top: rgba(29, 78, 216, 0.07);
     --ambient-gold: rgba(184, 136, 45, 0.09);
   }
@@ -210,6 +219,10 @@
   --shadow-evil-glow: 0 0 0 1.5px rgba(190, 18, 60, 0.55), 0 6px 16px rgba(190, 18, 60, 0.18);
 
   --header-grad: linear-gradient(180deg, #faf6ec 0%, #efe8d8 100%);
+  --glass-hud-bg: rgba(251, 248, 241, 0.74);
+  --glass-hud-border: rgba(158, 113, 27, 0.32);
+  --glass-seat-bg: rgba(252, 249, 243, 0.86);
+  --vignette-edge: rgba(132, 112, 82, 0.2);
   --ambient-top: rgba(29, 78, 216, 0.07);
   --ambient-gold: rgba(184, 136, 45, 0.09);
 }
@@ -412,10 +425,11 @@ select:focus-visible {
   display: none;
   align-items: center;
   gap: 5px;
-  font-size: 13.5px;
+  font-family: var(--font-display);
+  font-size: 14px;
   font-weight: 800;
   color: var(--gold-bright);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.05em;
   white-space: nowrap;
 }
 
@@ -510,6 +524,37 @@ select:focus-visible {
   animation: avUrgentPulse 1s ease-in-out infinite;
 }
 
+.av-mode-pill {
+  appearance: none;
+  font-family: inherit;
+  height: 27px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-sunken);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.16s ease;
+}
+
+.av-mode-pill:hover {
+  color: var(--gold-bright);
+  border-color: var(--border-strong);
+}
+
+.av-mode-pill.is-3d {
+  background: var(--gold-soft);
+  border-color: var(--border-strong);
+  color: var(--gold-bright);
+  box-shadow: 0 0 12px rgba(219, 180, 100, 0.16);
+}
+
 .av-icon-btn {
   appearance: none;
   width: 27px;
@@ -595,11 +640,23 @@ select:focus-visible {
     padding: 16px 22px;
   }
 
+  .av-workspace.has-3d-stage {
+    grid-template-columns: minmax(0, 1.5fr) minmax(376px, 0.92fr);
+    gap: 16px;
+    padding: 12px 18px 14px;
+  }
+
   .av-arena-pane {
     overflow-y: auto;
     min-height: 0;
     gap: 14px;
     padding-right: 2px;
+  }
+
+  .av-arena-pane.is-3d-stage {
+    overflow: hidden;
+    padding-right: 0;
+    height: 100%;
   }
 
   .av-side-pane {
@@ -1074,7 +1131,7 @@ select:focus-visible {
 }
 
 @media (min-width: 560px) {
-  .av-seat-card {
+  .av-round-table-ring .av-seat-card {
     position: absolute;
     left: var(--seat-x, 50%);
     top: var(--seat-y, 50%);
@@ -1083,7 +1140,7 @@ select:focus-visible {
     padding: 8px 10px;
   }
 
-  .dense-ring .av-seat-card {
+  .av-round-table-ring.dense-ring .av-seat-card {
     width: clamp(108px, 19.5%, 144px);
     padding: 6px 8px;
   }
@@ -1103,7 +1160,7 @@ select:focus-visible {
 }
 
 @media (min-width: 560px) {
-  .av-seat-card.can-pick:hover {
+  .av-round-table-ring .av-seat-card.can-pick:hover {
     transform: translate(-50%, calc(-50% - 3px));
   }
 }
@@ -2034,10 +2091,40 @@ select:focus-visible {
 /* Seat-Aligned Vote Deduction Matrix Table */
 .av-matrix-table-wrap {
   width: 100%;
+  flex-shrink: 0;
   overflow-x: auto;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--bg-sunken);
+}
+
+.av-stance-details {
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-sunken);
+  padding: 5px 8px;
+}
+
+.av-stance-summary {
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  user-select: none;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.av-stance-summary::-webkit-details-marker {
+  display: none;
+}
+
+.av-stance-details[open] .av-stance-summary {
+  color: var(--gold-bright);
+  margin-bottom: 6px;
 }
 
 .av-matrix-table {
@@ -2391,6 +2478,379 @@ select:focus-visible {
   height: 780px;
   border: 0;
   background: var(--bg-page);
+}
+
+/* ==========================================================================
+   10. Three.js 3D Camelot Sanctum Stage & Glassmorphic Floating HUDs
+   ========================================================================== */
+
+.av-stage3d-shell {
+  position: relative;
+  width: 100%;
+  height: clamp(460px, 60vh, 590px);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-abyss);
+  box-shadow:
+    0 20px 52px rgba(0, 0, 0, 0.56),
+    inset 0 0 0 1px rgba(245, 217, 150, 0.14);
+  isolation: isolate;
+}
+
+@media (min-width: 940px) {
+  .av-arena-pane.is-3d-stage .av-stage3d-shell {
+    flex: 1;
+    height: 100%;
+    min-height: 520px;
+  }
+}
+
+/* Ornamental Gilded Corner Filigree on the 3D Stage */
+.av-stage3d-shell::before,
+.av-stage3d-shell::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: calc(var(--radius-xl) - 5px);
+  border: 1px solid rgba(219, 180, 100, 0.14);
+  pointer-events: none;
+  z-index: 14;
+}
+
+.av-stage3d-shell::after {
+  inset: 0;
+  border: 0;
+  background:
+    linear-gradient(135deg, rgba(245, 217, 150, 0.22) 0%, transparent 12%),
+    linear-gradient(315deg, rgba(245, 217, 150, 0.18) 0%, transparent 12%);
+}
+
+.av-stage3d-canvas-host {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  cursor: grab;
+  touch-action: none;
+}
+
+.av-stage3d-canvas-host:active {
+  cursor: grabbing;
+}
+
+.av-stage3d-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    transparent 52%,
+    var(--vignette-edge) 100%
+  );
+}
+
+.av-stage3d-loading {
+  flex: 1;
+  min-height: 460px;
+  height: 100%;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-strong);
+  background:
+    radial-gradient(circle at 50% 45%, rgba(90, 162, 255, 0.12) 0%, var(--bg-abyss) 72%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--gold-bright);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+/* Top & Bottom Translucent Glassmorphic HUD Overlays */
+.av-stage3d-top-hud {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  z-index: 12;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+
+.av-stage3d-bottom-hud {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  right: 14px;
+  z-index: 12;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.av-hud-glass {
+  pointer-events: auto;
+  width: 100%;
+  background: var(--glass-hud-bg);
+  border: 1px solid var(--glass-hud-border);
+  border-radius: 13px;
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 246, 220, 0.1);
+}
+
+.av-hud-quest-bar {
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.av-hud-quest-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.av-quest-rail-hud {
+  gap: 6px !important;
+}
+
+.av-quest-rail-hud .av-quest-slot {
+  padding: 5px 5px 4px;
+  gap: 3px;
+  border-radius: 9px;
+  background: rgba(6, 10, 20, 0.42);
+  flex-direction: row;
+  justify-content: center;
+}
+
+[data-theme="light"] .av-quest-rail-hud .av-quest-slot {
+  background: rgba(235, 226, 208, 0.58);
+}
+
+.av-quest-rail-hud .av-quest-medallion {
+  width: 24px !important;
+  height: 24px !important;
+  font-size: 12px !important;
+  flex-shrink: 0;
+}
+
+.av-quest-rail-hud .av-quest-top,
+.av-quest-rail-hud .av-quest-foot {
+  font-size: 10px;
+}
+
+@media (max-width: 720px) {
+  .av-quest-rail-hud .av-quest-slot {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+.av-hud-reject-bar {
+  padding: 7px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.av-stage3d-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.av-stage3d-hint-pill {
+  pointer-events: auto;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--glass-hud-bg);
+  border: 1px solid var(--glass-hud-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.av-hint-gold {
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+
+.av-hint-danger {
+  color: var(--evil-bright);
+  font-weight: 700;
+}
+
+.av-cam-pills {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--glass-hud-bg);
+  border: 1px solid var(--glass-hud-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.av-cam-btn {
+  appearance: none;
+  font-family: inherit;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.av-cam-btn:hover {
+  color: var(--gold-bright);
+}
+
+.av-cam-btn.active {
+  background: var(--gold-soft-strong);
+  border-color: var(--border-strong);
+  color: var(--gold-bright);
+}
+
+/* Projected 3D Seat Nameplates Layer (Zero-Rerender Direct Transform) */
+.av-stage3d-seats-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.av-seat-3d-tag {
+  position: absolute !important;
+  left: 0 !important;
+  top: 0 !important;
+  width: max-content !important;
+  min-width: 108px;
+  max-width: 158px;
+  padding: 5px 8px !important;
+  gap: 3px !important;
+  pointer-events: auto;
+  background: var(--glass-seat-bg) !important;
+  backdrop-filter: blur(12px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+  border: 1px solid var(--glass-hud-border);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  will-change: transform, opacity;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+/* Disable 2D polar translate hover shift on 3D tags so GPU transform stays exact */
+.av-seat-3d-tag.can-pick:hover,
+.av-seat-3d-tag.is-3d-hovered {
+  border-color: var(--border-bright);
+  box-shadow: var(--shadow-gold-glow);
+}
+
+.av-seat-3d-tag.is-picked-team {
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.46) 0%, var(--glass-seat-bg) 100%) !important;
+  border-color: var(--good);
+  box-shadow: var(--shadow-good-glow);
+}
+
+.av-seat-3d-tag.is-picked-assassin {
+  background: linear-gradient(180deg, rgba(225, 29, 72, 0.48) 0%, var(--glass-seat-bg) 100%) !important;
+  border-color: var(--evil);
+  box-shadow: var(--shadow-evil-glow);
+}
+
+.av-seat-3d-tag .av-seat-seal {
+  width: 20px;
+  height: 20px;
+  font-size: 10.5px;
+}
+
+.av-seat-3d-tag .av-seat-name {
+  font-size: 11.5px;
+}
+
+.av-seat-chip-row {
+  display: inline-flex;
+  gap: 3px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.av-seat-seal-empty {
+  background: var(--gold-soft);
+  color: var(--text-muted);
+  border-color: var(--border);
+}
+
+.av-seat-empty-txt {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+/* Luxury Display Typography & Tarot Sheen Enhancements */
+.av-board-title,
+.av-altar-title {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+.av-tarot-card {
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.av-tarot-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 244, 210, 0.09) 48%,
+    transparent 74%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.65s ease;
+  pointer-events: none;
+}
+
+.av-tarot-card:hover::after {
+  transform: translateX(120%);
+}
+
+.av-tarot-title {
+  font-family: var(--font-display);
+  letter-spacing: 0.03em;
+}
+
+.av-altar,
+.av-inline-ledger {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 @media (prefers-reduced-motion: reduce) {
