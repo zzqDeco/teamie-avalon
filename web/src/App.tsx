@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { fetchMyView, postGameAction, subscribeViewStream } from "./api";
 import { TeamieHostBridge, type BridgeState } from "./bridge";
@@ -17,7 +17,10 @@ import {
   ThemeSunMoonIcon,
   WhiteVoteSealIcon,
 } from "./icons";
+import { detectWebGLSupport } from "./scene3d/webglSupport";
 import type { PlayerView, ProposalRecord, Role, RoleOptions, SeatView } from "./types";
+
+const CamelotStage3D = lazy(() => import("./scene3d/CamelotStage3D"));
 
 interface PresetCardMeta {
   value: string;
@@ -258,28 +261,42 @@ function LedgerPanel({
                 </table>
               </div>
 
-              {/* Speech stance notes archive */}
+              {/* Collapsible Speech stance notes archive so Vote Matrix stays front-and-center */}
               {reversedVotes.some(
                 (r) => r.speechNotes && r.speechNotes.some((n) => n.summary),
               ) && (
-                <div className="av-stance-archive">
-                  {reversedVotes
-                    .filter((r) => r.speechNotes && r.speechNotes.some((n) => n.summary))
-                    .map((r, idx) => (
-                      <div key={idx} className="av-stance-block">
-                        <div className="av-stance-head">
-                          Q{r.questNumber}·第{r.attemptNumber}车 发言态度备忘：
+                <details className="av-stance-details">
+                  <summary className="av-stance-summary">
+                    <span>
+                      展开历轮发言态度备忘（
+                      {
+                        reversedVotes.filter(
+                          (r) => r.speechNotes && r.speechNotes.some((n) => n.summary),
+                        ).length
+                      }
+                      轮）
+                    </span>
+                    <span>▾</span>
+                  </summary>
+                  <div className="av-stance-archive">
+                    {reversedVotes
+                      .filter((r) => r.speechNotes && r.speechNotes.some((n) => n.summary))
+                      .map((r, idx) => (
+                        <div key={idx} className="av-stance-block">
+                          <div className="av-stance-head">
+                            Q{r.questNumber}·第{r.attemptNumber}车 发言态度备忘：
+                          </div>
+                          {r.speechNotes!
+                            .filter((n) => n.summary)
+                            .map((n) => (
+                              <div key={n.seat} className="av-stance-line">
+                                <b>#{n.seat}</b> {n.displayName}：{n.summary}
+                              </div>
+                            ))}
                         </div>
-                        {r.speechNotes!
-                          .filter((n) => n.summary)
-                          .map((n) => (
-                            <div key={n.seat} className="av-stance-line">
-                              <b>#{n.seat}</b> {n.displayName}：{n.summary}
-                            </div>
-                          ))}
-                      </div>
-                    ))}
-                </div>
+                      ))}
+                  </div>
+                </details>
               )}
             </>
           )}
@@ -356,6 +373,20 @@ export function App() {
     return false;
   });
   const [manualTheme, setManualTheme] = useState<"dark" | "light" | null>(null);
+
+  // 3D WebGL Sanctum Stage state (auto-enabled on WebGL-capable viewports >= 440px, instant 2D toggle)
+  const [webglAvailable, setWebglAvailable] = useState<boolean>(() => detectWebGLSupport());
+  const [renderMode, setRenderMode] = useState<"3d" | "2d">(() => {
+    if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+      return window.matchMedia("(min-width: 440px)").matches ? "3d" : "2d";
+    }
+    return "3d";
+  });
+
+  const handleWebGLUnavailable = useCallback(() => {
+    setWebglAvailable(false);
+    setRenderMode("2d");
+  }, []);
 
   // Interactive selections & mobile ledger dock
   const [selectedTeam, setSelectedTeam] = useState<number[]>([]);
@@ -614,6 +645,96 @@ export function App() {
     : (view.proposedTeamSeats ?? []);
 
   const votedCount = view.seats.filter((s) => s.hasVotedTeam).length;
+  const use3DStage = webglAvailable && renderMode === "3d";
+
+  // Translucent floating glassmorphic 5-Quest Grail Rail for the top edge of the 3D Sanctum
+  const floatingQuestOverlay = (
+    <section className="av-hud-glass av-hud-quest-bar" aria-label="圣杯任务进度">
+      <div className="av-hud-quest-head">
+        <span className="av-board-title">
+          <HolyGrailIcon className="av-svg-sm" />
+          <span>五轮圣杯远征</span>
+        </span>
+        <div className="av-score-pills">
+          <span className="av-score-good">圣杯 {view.successQuestCount}/3</span>
+          <span className="av-score-evil">陷落 {view.failQuestCount}/3</span>
+        </div>
+      </div>
+
+      <div className="av-quest-rail av-quest-rail-hud">
+        {view.questTrack.map((slot) => (
+          <div
+            key={slot.questNumber}
+            className={`av-quest-slot status-${slot.status.toLowerCase()}`}
+            title={
+              slot.twoFailsRequired
+                ? `第 ${slot.questNumber} 轮：需 ${slot.teamSize} 人上车（保护轮：至少 2 张破坏卡才算失败）`
+                : `第 ${slot.questNumber} 轮：需 ${slot.teamSize} 人上车`
+            }
+          >
+            <div className="av-quest-top">
+              <span>Q{slot.questNumber}</span>
+              {slot.twoFailsRequired && <span className="av-protect-tag">2败盾</span>}
+            </div>
+            <div className="av-quest-medallion">
+              {slot.status === "SUCCEEDED" ? (
+                <HolyGrailIcon className="av-svg-sm" />
+              ) : slot.status === "FAILED" ? (
+                <SabotageDaggerIcon className="av-svg-sm" />
+              ) : (
+                slot.teamSize
+              )}
+            </div>
+            <div className="av-quest-foot">
+              {slot.successCount !== undefined && slot.failCount !== undefined
+                ? `${slot.successCount}成·${slot.failCount}败`
+                : `${slot.teamSize}人`}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+
+  // Translucent floating glassmorphic 5-Reject Track for the bottom edge of the 3D Sanctum
+  const floatingRejectOverlay = (
+    <section className="av-hud-glass av-hud-reject-bar" aria-label="流票计数轨">
+      <div className="av-reject-head">
+        <span>流票火盆轨（连流 5 次红方直胜）</span>
+        <span
+          style={{
+            fontWeight: 700,
+            color: view.isHammerProposal ? "var(--evil-bright)" : "var(--gold-bright)",
+          }}
+        >
+          {view.proposalAttempt ? `第 ${view.proposalAttempt} 任队长 · ` : ""}
+          流票 {view.rejectedCount} / 5
+        </span>
+      </div>
+      <div className="av-reject-pips">
+        {[1, 2, 3, 4, 5].map((idx) => (
+          <div
+            key={idx}
+            className={[
+              "av-reject-pip",
+              idx <= view.rejectedCount ? "filled" : "",
+              idx === 5 ? "hammer" : "",
+              idx === 5 && view.isHammerProposal ? "armed" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          >
+            {idx === 5 ? "5 · 尾车 Hammer" : `流票 ${idx}`}
+          </div>
+        ))}
+      </div>
+      {view.isHammerProposal && (
+        <div className="av-hammer-alert">
+          ⚡ 尾车警报（Hammer）：本车若再遭公投否决，红方将直接获胜！
+        </div>
+      )}
+    </section>
+  );
 
   return (
     <main className={`av-shell ${shellMoodClass}`}>
@@ -665,6 +786,17 @@ export function App() {
               </span>
             )}
 
+            {webglAvailable && (
+              <button
+                type="button"
+                className={`av-mode-pill ${renderMode === "3d" ? "is-3d" : ""}`}
+                title={renderMode === "3d" ? "切换为轻量 2D 平面盘面" : "切换为 Three.js 3D 卡美洛圣殿"}
+                onClick={() => setRenderMode((m) => (m === "3d" ? "2d" : "3d"))}
+              >
+                {renderMode === "3d" ? "✦ 3D 圣殿" : "2D 平面"}
+              </button>
+            )}
+
             <button
               type="button"
               className="av-icon-btn"
@@ -688,9 +820,9 @@ export function App() {
       </header>
 
       {/* 2. Dynamic-Width Responsive Camelot War Room */}
-      <div className="av-workspace">
-        {/* LEFT / MAIN ARENA PANE: 5-Quest Holy Grail Board + Circular Round Table */}
-        <div className="av-arena-pane">
+      <div className={`av-workspace ${use3DStage ? "has-3d-stage" : ""}`}>
+        {/* LEFT / MAIN ARENA PANE: Full-Height Three.js 3D Camelot Sanctum (or 2D Fallback) */}
+        <div className={`av-arena-pane ${use3DStage ? "is-3d-stage" : ""}`}>
           {errorMsg && (
             <div className="av-toast-err" role="alert">
               <span>{errorMsg}</span>
@@ -705,8 +837,41 @@ export function App() {
             </div>
           )}
 
-          {/* Ceremonial 5-Quest Grail Board & 5-Reject Wax Track */}
-          <section className="av-board-mat" aria-label="圣杯任务与流票轨">
+          {use3DStage ? (
+            <Suspense
+              fallback={
+                <div className="av-stage3d-loading">
+                  <div className="av-crest-ring">
+                    <ExcaliburSealEmblem className="av-svg-md" style={{ width: 28, height: 28 }} />
+                  </div>
+                  <span>正在点燃卡美洛 3D 黑曜圣殿…</span>
+                </div>
+              }
+            >
+              <CamelotStage3D
+                view={view}
+                selectedTeam={selectedTeam}
+                assassinTarget={assassinTarget}
+                hideIdentity={hideIdentity}
+                canPickTeam={canPickTeam}
+                canPickAssassin={canPickAssassin}
+                isLight={effectiveLight}
+                seatColors={SEAT_SEAL_COLORS}
+                roleTitles={ROLE_TITLES}
+                totalRingSlots={totalRingSlots}
+                emptySeatCount={emptySeatCount}
+                isSeatClickable={isSeatClickable}
+                onSeatClick={handleSeatClick}
+                onSwitchTo2D={() => setRenderMode("2d")}
+                onWebGLUnavailable={handleWebGLUnavailable}
+                topOverlay={floatingQuestOverlay}
+                bottomOverlay={floatingRejectOverlay}
+              />
+            </Suspense>
+          ) : (
+            <>
+              {/* Ceremonial 5-Quest Grail Board & 5-Reject Wax Track (2D Mode) */}
+              <section className="av-board-mat" aria-label="圣杯任务与流票轨">
             <div className="av-board-head">
               <span className="av-board-title">
                 <HolyGrailIcon className="av-svg-sm" />
@@ -1062,6 +1227,8 @@ export function App() {
               })}
             </div>
           </section>
+            </>
+          )}
         </div>
 
         {/* RIGHT TACTICAL & DEDUCTION PANE: Tarot Identity + Command Altar + Always-Open Vote Matrix */}
