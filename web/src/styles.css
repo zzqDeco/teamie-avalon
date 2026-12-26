@@ -593,6 +593,12 @@ select:focus-visible {
   background: linear-gradient(90deg, #9f1239, var(--evil));
 }
 
+.av-svg-xs {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
 .av-svg-sm {
   width: 14px;
   height: 14px;
@@ -603,6 +609,18 @@ select:focus-visible {
   width: 19px;
   height: 19px;
   flex-shrink: 0;
+}
+
+.av-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* ==========================================================================
@@ -1308,16 +1326,18 @@ select:focus-visible {
   text-align: left;
   cursor: pointer;
   border-radius: var(--radius-lg);
-  padding: 10px 12px;
+  padding: 12px 14px;
   background:
     linear-gradient(135deg, var(--gold-soft) 0%, var(--bg-card) 62%),
     var(--bg-card);
   border: 1px solid var(--border-strong);
-  box-shadow: var(--shadow-card);
+  box-shadow:
+    inset 0 0 0 1px rgba(245, 217, 150, 0.16),
+    var(--shadow-card);
   color: var(--text-main);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
   transition: border-color 0.18s ease, transform 0.12s ease;
 }
 
@@ -1375,11 +1395,12 @@ select:focus-visible {
 }
 
 .av-medallion {
-  width: 40px;
-  height: 40px;
-  border-radius: 11px;
-  background: var(--bg-sunken);
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 35% 30%, var(--bg-card-elevated) 0%, var(--bg-sunken) 100%);
   border: 1px solid var(--border-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 220, 0.14);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1582,25 +1603,27 @@ select:focus-visible {
 .av-policy-strip {
   display: flex;
   align-items: flex-start;
-  gap: 7px;
-  padding: 7px 9px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  gap: 8px;
+  padding: 6px 10px;
+  border: 0;
+  border-left: 2.5px solid var(--gold);
+  border-radius: 0 6px 6px 0;
+  background: rgba(219, 180, 100, 0.06);
   font-size: 12px;
+  line-height: 1.48;
   color: var(--text-secondary);
 }
 
 .av-policy-strip.my-mic {
   background: var(--emerald-soft);
-  border-color: var(--emerald-border);
+  border-left-color: var(--emerald);
   color: var(--emerald);
   font-weight: 600;
 }
 
 .av-policy-strip.locked {
-  background: var(--evil-soft);
-  border-color: var(--evil-border);
+  background: rgba(239, 89, 111, 0.07);
+  border-left-color: var(--evil);
   color: var(--text-secondary);
 }
 
@@ -1689,10 +1712,10 @@ select:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 5px;
-  padding: 7px 9px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border-subtle);
+  padding: 4px 2px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
   font-size: 11.5px;
 }
 
@@ -1980,10 +2003,10 @@ select:focus-visible {
 }
 
 .av-wait-note {
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border-subtle);
+  padding: 6px 2px;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  background: transparent;
   color: var(--text-muted);
   font-size: 12px;
 }
@@ -2038,33 +2061,41 @@ select:focus-visible {
 .av-tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  padding: 3px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
   flex-shrink: 0;
 }
 
 .av-tab {
   appearance: none;
   font-family: inherit;
-  border: 1px solid transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--text-muted);
   font-size: 11.5px;
   font-weight: 600;
-  padding: 5px 6px;
-  border-radius: 6px;
+  padding: 6px 4px 7px;
+  margin-bottom: -1px;
+  border-radius: 0;
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.av-tab:hover {
+  color: var(--text-main);
 }
 
 .av-tab.active {
-  background: var(--bg-card-elevated);
-  border-color: var(--border-strong);
+  background: transparent;
+  border-bottom-color: var(--gold);
   color: var(--gold-bright);
   font-weight: 700;
 }
@@ -2088,14 +2119,15 @@ select:focus-visible {
   text-align: center;
 }
 
-/* Seat-Aligned Vote Deduction Matrix Table */
+/* Seat-Aligned Vote Deduction Matrix Table (fits 5-10p cleanly with zero clipping) */
 .av-matrix-table-wrap {
   width: 100%;
   flex-shrink: 0;
   overflow-x: auto;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg-sunken);
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
 }
 
 .av-stance-details {
@@ -2130,24 +2162,25 @@ select:focus-visible {
 .av-matrix-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11.5px;
+  font-size: 11px;
 }
 
 .av-matrix-table th {
-  padding: 6px 6px;
-  font-size: 10.5px;
+  padding: 5px 2px;
+  font-size: 10px;
   font-weight: 800;
   color: var(--text-muted);
-  background: var(--bg-card);
+  background: transparent;
   border-bottom: 1px solid var(--border);
   text-align: left;
   white-space: nowrap;
 }
 
 .av-matrix-table td {
-  padding: 6px 5px;
+  padding: 5px 1.5px;
   border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
+  vertical-align: middle;
 }
 
 .av-matrix-table tbody tr:last-child td {
@@ -2164,36 +2197,39 @@ select:focus-visible {
 
 .av-td-round {
   font-weight: 800;
+  font-size: 10.5px;
   color: var(--gold-bright);
+  padding-right: 4px !important;
 }
 
 .av-td-team {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  padding-right: 4px !important;
 }
 
 .av-leader-mini {
+  font-size: 10px;
   font-weight: 700;
   color: var(--text-main);
+  margin-right: 3px;
 }
 
 .av-team-mini {
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--good);
   font-weight: 700;
 }
 
 .av-matrix-cell {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 1px;
-  min-width: 24px;
-  padding: 1px 5px;
+  width: 19px;
+  height: 19px;
   border-radius: 5px;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
+  line-height: 1;
 }
 
 .av-matrix-cell.approve {
@@ -2212,12 +2248,25 @@ select:focus-visible {
   box-shadow: 0 0 0 1.5px var(--gold);
 }
 
+.av-matrix-cell.in-team::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--gold-bright);
+  box-shadow: 0 0 4px rgba(245, 217, 150, 0.8);
+}
+
 .av-outcome-tag {
   display: inline-block;
-  padding: 1px 6px;
+  padding: 1px 5px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .av-outcome-tag.pass {
@@ -2572,12 +2621,12 @@ select:focus-visible {
   letter-spacing: 0.05em;
 }
 
-/* Top & Bottom Translucent Glassmorphic HUD Overlays */
+/* Top & Bottom Ultra-Slim Centered Floating Capsule HUDs */
 .av-stage3d-top-hud {
   position: absolute;
-  top: 12px;
-  left: 14px;
-  right: 14px;
+  top: 10px;
+  left: 12px;
+  right: 12px;
   z-index: 12;
   pointer-events: none;
   display: flex;
@@ -2586,105 +2635,256 @@ select:focus-visible {
 
 .av-stage3d-bottom-hud {
   position: absolute;
-  bottom: 12px;
-  left: 14px;
-  right: 14px;
+  bottom: 10px;
+  left: 12px;
+  right: 12px;
   z-index: 12;
   pointer-events: none;
   display: flex;
-  flex-direction: column;
-  gap: 7px;
+  justify-content: center;
 }
 
 .av-hud-glass {
   pointer-events: auto;
-  width: 100%;
   background: var(--glass-hud-bg);
   border: 1px solid var(--glass-hud-border);
-  border-radius: 13px;
+  border-radius: 999px;
   backdrop-filter: blur(18px) saturate(145%);
   -webkit-backdrop-filter: blur(18px) saturate(145%);
   box-shadow:
-    0 10px 28px rgba(0, 0, 0, 0.32),
-    inset 0 1px 0 rgba(255, 246, 220, 0.1);
+    0 10px 28px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 246, 220, 0.12);
 }
 
-.av-hud-quest-bar {
-  padding: 8px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.av-hud-quest-head {
-  display: flex;
+/* Slim Top 5-Quest Grail Capsule (~36px tall, auto-width centered) */
+.av-hud-quest-capsule {
+  width: auto;
+  max-width: 100%;
+  padding: 4px 10px;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
 }
 
-.av-quest-rail-hud {
-  gap: 6px !important;
+.av-hud-score-compact {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
-.av-quest-rail-hud .av-quest-slot {
-  padding: 5px 5px 4px;
-  gap: 3px;
-  border-radius: 9px;
-  background: rgba(6, 10, 20, 0.42);
-  flex-direction: row;
-  justify-content: center;
+.av-score-good-mini {
+  color: var(--good-bright);
 }
 
-[data-theme="light"] .av-quest-rail-hud .av-quest-slot {
-  background: rgba(235, 226, 208, 0.58);
+.av-score-evil-mini {
+  color: var(--evil-bright);
 }
 
-.av-quest-rail-hud .av-quest-medallion {
-  width: 24px !important;
-  height: 24px !important;
-  font-size: 12px !important;
+.av-score-sep {
+  color: var(--text-faint);
+}
+
+.av-hud-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--border-strong);
   flex-shrink: 0;
 }
 
-.av-quest-rail-hud .av-quest-top,
-.av-quest-rail-hud .av-quest-foot {
-  font-size: 10px;
-}
-
-@media (max-width: 720px) {
-  .av-quest-rail-hud .av-quest-slot {
-    flex-direction: column;
-    gap: 2px;
-  }
-}
-
-.av-hud-reject-bar {
-  padding: 7px 11px;
-  display: flex;
-  flex-direction: column;
+.av-quest-capsule-rail {
+  display: inline-flex;
+  align-items: center;
   gap: 5px;
 }
 
-.av-stage3d-controls-row {
-  display: flex;
+.av-qcoin {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 26px;
+  padding: 0 7px 0 6px;
+  border-radius: 999px;
+  background: rgba(6, 10, 20, 0.44);
+  border: 1px solid var(--border);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+[data-theme="light"] .av-qcoin {
+  background: rgba(235, 226, 208, 0.62);
+}
+
+.av-qcoin.status-active {
+  background: var(--good-soft-strong);
+  border-color: var(--good);
+  color: var(--text-main);
+  box-shadow: 0 0 10px rgba(90, 162, 255, 0.28);
+}
+
+.av-qcoin.status-succeeded {
+  background: var(--good-soft);
+  border-color: var(--good-border);
+  color: var(--good-bright);
+}
+
+.av-qcoin.status-failed {
+  background: var(--evil-soft);
+  border-color: var(--evil-border);
+  color: var(--evil-bright);
+}
+
+.av-qcoin-idx {
+  font-size: 10px;
+  opacity: 0.78;
+}
+
+.av-qcoin-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--gold-bright);
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.av-qcoin.status-succeeded .av-qcoin-badge {
+  background: var(--good);
+  color: #ffffff;
+}
+
+.av-qcoin.status-failed .av-qcoin-badge {
+  background: var(--evil);
+  color: #ffffff;
+}
+
+.av-qcoin-shield {
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--amber);
+}
+
+.av-qcoin-res {
+  font-size: 9.5px;
+  font-weight: 800;
+  opacity: 0.92;
+}
+
+@media (max-width: 560px) {
+  .av-hud-quest-capsule {
+    padding: 3px 7px;
+    gap: 5px;
+  }
+  .av-qcoin {
+    padding: 0 5px;
+    gap: 2px;
+  }
+  .av-qcoin-idx,
+  .av-qcoin-shield {
+    display: none;
+  }
+}
+
+/* Unified Single-Row Bottom Capsule Bar (~34px tall: Rejects + Camera Presets) */
+.av-stage3d-bottom-bar {
+  width: auto;
+  max-width: 100%;
+  padding: 4px 6px 4px 12px;
+  display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
-.av-stage3d-hint-pill {
-  pointer-events: auto;
-  padding: 4px 11px;
-  border-radius: 999px;
-  background: var(--glass-hud-bg);
-  border: 1px solid var(--glass-hud-border);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+.av-bottom-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-size: 11px;
-  font-weight: 600;
-  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.av-reject-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.av-reject-inline-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.av-reject-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.av-reject-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: rgba(128, 128, 128, 0.16);
+  border: 1px solid var(--border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  transition: all 0.18s ease;
+}
+
+.av-reject-dot.filled {
+  background: var(--amber);
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 8px rgba(229, 158, 66, 0.65);
+}
+
+.av-reject-dot.hammer {
+  width: 18px;
+  height: 18px;
+  font-size: 9.5px;
+  line-height: 1;
+  border-style: dashed;
+}
+
+.av-reject-dot.hammer.armed,
+.av-reject-dot.hammer.filled {
+  border-style: solid;
+  background: var(--evil);
+  border-color: var(--evil-bright);
+  box-shadow: 0 0 10px rgba(239, 89, 111, 0.75);
+}
+
+.av-reject-inline-count {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.av-reject-inline-count.urgent {
+  color: var(--evil-bright);
+}
+
+.av-hammer-chip {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--evil-soft-strong);
+  border: 1px solid var(--evil-border);
+  color: var(--evil-bright);
+  font-size: 10px;
+  font-weight: 800;
 }
 
 .av-hint-gold {
@@ -2701,13 +2901,15 @@ select:focus-visible {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 3px;
+  gap: 2px;
+  padding: 2px;
   border-radius: 999px;
-  background: var(--glass-hud-bg);
-  border: 1px solid var(--glass-hud-border);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--border);
+}
+
+[data-theme="light"] .av-cam-pills {
+  background: rgba(158, 113, 27, 0.08);
 }
 
 .av-cam-btn {
@@ -2718,7 +2920,7 @@ select:focus-visible {
   color: var(--text-muted);
   font-size: 10.5px;
   font-weight: 700;
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -2734,7 +2936,7 @@ select:focus-visible {
   color: var(--gold-bright);
 }
 
-/* Projected 3D Seat Nameplates Layer (Zero-Rerender Direct Transform) */
+/* Projected Radial-Outer Single-Row Jewel 3D Seat Capsules (Zero-Rerender Direct Transform) */
 .av-stage3d-seats-layer {
   position: absolute;
   inset: 0;
@@ -2744,25 +2946,48 @@ select:focus-visible {
 }
 
 .av-seat-3d-tag {
-  position: absolute !important;
-  left: 0 !important;
-  top: 0 !important;
-  width: max-content !important;
-  min-width: 108px;
-  max-width: 158px;
-  padding: 5px 8px !important;
-  gap: 3px !important;
+  appearance: none;
+  font-family: inherit;
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 26px;
+  width: max-content;
+  max-width: none;
+  white-space: nowrap;
+  padding: 2px 9px 2px 3px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   pointer-events: auto;
-  background: var(--glass-seat-bg) !important;
+  color: var(--text-main);
+  background: var(--glass-seat-bg);
   backdrop-filter: blur(12px) saturate(145%);
   -webkit-backdrop-filter: blur(12px) saturate(145%);
   border: 1px solid var(--glass-hud-border);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
   will-change: transform, opacity;
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 
-/* Disable 2D polar translate hover shift on 3D tags so GPU transform stays exact */
+.av-seat-3d-tag:disabled {
+  cursor: default;
+}
+
+.av-seat-3d-tag.can-pick {
+  cursor: pointer;
+}
+
+.av-seat-3d-tag.is-me {
+  border-color: var(--border-strong);
+}
+
+.av-seat-3d-tag.on-team {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.28) 0%, var(--glass-seat-bg) 100%);
+  border-color: var(--good-border);
+}
+
 .av-seat-3d-tag.can-pick:hover,
 .av-seat-3d-tag.is-3d-hovered {
   border-color: var(--border-bright);
@@ -2770,32 +2995,108 @@ select:focus-visible {
 }
 
 .av-seat-3d-tag.is-picked-team {
-  background: linear-gradient(180deg, rgba(37, 99, 235, 0.46) 0%, var(--glass-seat-bg) 100%) !important;
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.5) 0%, var(--glass-seat-bg) 100%);
   border-color: var(--good);
   box-shadow: var(--shadow-good-glow);
 }
 
 .av-seat-3d-tag.is-picked-assassin {
-  background: linear-gradient(180deg, rgba(225, 29, 72, 0.48) 0%, var(--glass-seat-bg) 100%) !important;
+  background: linear-gradient(90deg, rgba(225, 29, 72, 0.5) 0%, var(--glass-seat-bg) 100%);
   border-color: var(--evil);
   box-shadow: var(--shadow-evil-glow);
 }
 
-.av-seat-3d-tag .av-seat-seal {
-  width: 20px;
-  height: 20px;
-  font-size: 10.5px;
+.av-seat-3d-tag.is-speaking {
+  border-color: var(--gold-bright);
+  animation: avPulseHalo 1.8s infinite;
 }
 
-.av-seat-3d-tag .av-seat-name {
-  font-size: 11.5px;
+.av-seat-3d-tag.is-empty-slot {
+  height: 22px;
+  padding: 2px 7px 2px 3px;
+  opacity: 0.62;
+  border-style: dashed;
+  border-color: var(--border-strong);
+  box-shadow: none;
 }
 
-.av-seat-chip-row {
+.av-3d-seal {
+  width: 19px;
+  height: 19px;
+  border-radius: 999px;
   display: inline-flex;
-  gap: 3px;
-  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  color: #ffffff;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.av-seat-3d-tag.is-empty-slot .av-3d-seal {
+  width: 16px;
+  height: 16px;
+  font-size: 9.5px;
+}
+
+.av-3d-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-main);
+  flex-shrink: 0;
+  max-width: 112px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.av-3d-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 16px;
+  padding: 0 4.5px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.av-3d-chip.gold {
+  background: var(--gold-soft-strong);
+  color: var(--gold-bright);
+}
+
+.av-3d-chip.good {
+  background: var(--good-soft-strong);
+  color: var(--good-bright);
+}
+
+.av-3d-chip.evil {
+  background: var(--evil-soft-strong);
+  color: var(--evil-bright);
+}
+
+.av-3d-chip.mystic {
+  background: var(--mystic-soft);
+  color: var(--mystic-bright);
+}
+
+.av-3d-chip.emerald {
+  background: var(--emerald-soft);
+  color: var(--emerald);
+}
+
+.av-3d-chip.aim-team {
+  background: var(--good);
+  color: #ffffff;
+}
+
+.av-3d-chip.aim-danger {
+  background: var(--evil);
+  color: #ffffff;
 }
 
 .av-seat-seal-empty {
@@ -2805,7 +3106,7 @@ select:focus-visible {
 }
 
 .av-seat-empty-txt {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-faint);
 }
 

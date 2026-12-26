@@ -21,6 +21,7 @@ export interface RoundTableRig {
   excaliburGroup: THREE.Group;
   excaliburRuneMat: THREE.MeshStandardMaterial;
   assassinBladeGroup: THREE.Group;
+  assassinBladeAuraMesh: THREE.Mesh;
   assassinBladeAuraMat: THREE.ShaderMaterial;
 }
 
@@ -42,6 +43,7 @@ export interface QuestChaliceRig {
 export interface RejectBrazierRig {
   index: number;
   group: THREE.Group;
+  gemMat: THREE.MeshPhysicalMaterial;
   flameGroup: THREE.Group;
   flameMats: THREE.ShaderMaterial[];
   glowOrb: THREE.Mesh;
@@ -63,8 +65,6 @@ export interface KnightPieceRig {
   speakerBeamMat: THREE.ShaderMaterial;
   speakerWave: THREE.Mesh;
   speakerWaveMat: THREE.MeshBasicMaterial;
-  voteSeal: THREE.Group;
-  voteSealMat: THREE.MeshPhysicalMaterial;
   visionEvilMesh: THREE.Mesh;
   visionEvilMat: THREE.ShaderMaterial;
   visionMysticMesh: THREE.Mesh;
@@ -129,40 +129,186 @@ function createFlameBillboards(
 }
 
 /**
- * Creates an organic wavy molten wax seal geometry with raised embossed stamp border.
+ * Forges a commanding Museum-Grade King Arthur Diamond-Section Broadsword (Excalibur)
+ * plunged vertically blade-down into the basalt anvil rock:
+ * - True 4-faceted diamond cross-section steel blade with crisp bevel reflections
+ * - Recessed dark-blued Damascus central fuller with subtle arcane rune vein
+ * - Sculpted gilded winged crossguard with central sapphire cabochon jewel
+ * - Fluted royal leather grip & gilded wheel pommel
  */
-function createOrganicWaxSeal(mat: THREE.MeshPhysicalMaterial): THREE.Group {
-  const g = new THREE.Group();
+function createHeroExcaliburSword(
+  goldMat: THREE.Material,
+  runeMat: THREE.Material,
+  isLight: boolean,
+): THREE.Group {
+  const sword = new THREE.Group();
 
-  const shape = new THREE.Shape();
-  const lobes = 24;
-  for (let i = 0; i <= lobes; i++) {
-    const a = (i / lobes) * Math.PI * 2;
-    const r = 0.135 + Math.sin(a * 5) * 0.014 + Math.cos(a * 3 + 0.7) * 0.01;
-    const x = Math.cos(a) * r;
-    const y = Math.sin(a) * r;
-    if (i === 0) shape.moveTo(x, y);
-    else shape.lineTo(x, y);
+  // 1. 4-Faceted Diamond Cross-Section Forged Broadsword Blade (y: 0.0 -> 1.00)
+  const sections: [number, number, number][] = [
+    [0.0, 0.034, 0.011],
+    [0.24, 0.086, 0.021],
+    [0.64, 0.102, 0.025],
+    [1.0, 0.114, 0.027],
+  ];
+
+  const positions: number[] = [];
+  const pushTri = (a: [number, number, number], b: [number, number, number], c: [number, number, number]) => {
+    positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+  };
+  const pushQuad = (
+    a: [number, number, number],
+    b: [number, number, number],
+    c: [number, number, number],
+    d: [number, number, number],
+  ) => {
+    pushTri(a, b, c);
+    pushTri(a, c, d);
+  };
+
+  for (let i = 0; i < sections.length - 1; i++) {
+    const [y0, w0, d0] = sections[i];
+    const [y1, w1, d1] = sections[i + 1];
+
+    const l0: [number, number, number] = [-w0, y0, 0];
+    const f0: [number, number, number] = [0, y0, d0];
+    const r0: [number, number, number] = [w0, y0, 0];
+    const b0: [number, number, number] = [0, y0, -d0];
+
+    const l1: [number, number, number] = [-w1, y1, 0];
+    const f1: [number, number, number] = [0, y1, d1];
+    const r1: [number, number, number] = [w1, y1, 0];
+    const b1: [number, number, number] = [0, y1, -d1];
+
+    // Four distinct faceted bevel planes for crisp metallic edge highlights
+    pushQuad(l0, f0, f1, l1);
+    pushQuad(f0, r0, r1, f1);
+    pushQuad(r0, b0, b1, r1);
+    pushQuad(b0, l0, l1, b1);
   }
-  const waxGeo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.018,
-    bevelEnabled: true,
-    bevelThickness: 0.009,
-    bevelSize: 0.009,
-    bevelSegments: 2,
+
+  const bladeGeo = new THREE.BufferGeometry();
+  bladeGeo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  bladeGeo.computeVertexNormals();
+
+  const bladeMat = new THREE.MeshPhysicalMaterial({
+    color: isLight ? 0xeef2f9 : 0xf0f5fc,
+    metalness: 0.68,
+    roughness: 0.2,
+    emissive: new THREE.Color(0x18263d),
+    emissiveIntensity: isLight ? 0.06 : 0.22,
+    clearcoat: 0.28,
+    clearcoatRoughness: 0.18,
+    envMapIntensity: 1.8,
   });
-  waxGeo.rotateX(-Math.PI / 2);
-  const base = new THREE.Mesh(waxGeo, mat);
-  base.castShadow = true;
-  base.receiveShadow = true;
-  g.add(base);
+  const bladeMesh = new THREE.Mesh(bladeGeo, bladeMat);
+  bladeMesh.castShadow = true;
+  bladeMesh.receiveShadow = true;
+  sword.add(bladeMesh);
 
-  const stampRim = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.011, 10, 28), mat);
-  stampRim.rotation.x = Math.PI / 2;
-  stampRim.position.y = 0.028;
-  g.add(stampRim);
+  // Recessed blued-steel central fuller + slender glowing rune inlay
+  const fullerMat = new THREE.MeshPhysicalMaterial({
+    color: 0x26324a,
+    metalness: 0.85,
+    roughness: 0.28,
+    envMapIntensity: 1.2,
+  });
+  const fuller = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.62, 0.042), fullerMat);
+  fuller.position.y = 0.66;
+  sword.add(fuller);
 
-  return g;
+  const runeChannel = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.5, 0.047), runeMat);
+  runeChannel.position.y = 0.67;
+  sword.add(runeChannel);
+
+  // 2. Sculpted Gilded Winged Arthurian Crossguard (y = 1.02)
+  const guardShape = new THREE.Shape();
+  guardShape.moveTo(-0.29, 0.052);
+  guardShape.quadraticCurveTo(-0.17, -0.024, -0.058, -0.04);
+  guardShape.lineTo(0, -0.058);
+  guardShape.lineTo(0.058, -0.04);
+  guardShape.quadraticCurveTo(0.17, -0.024, 0.29, 0.052);
+  guardShape.lineTo(0.275, 0.084);
+  guardShape.quadraticCurveTo(0.155, 0.024, 0.058, 0.034);
+  guardShape.lineTo(0, 0.05);
+  guardShape.lineTo(-0.058, 0.034);
+  guardShape.quadraticCurveTo(-0.155, 0.024, -0.275, 0.084);
+  guardShape.closePath();
+
+  const guardGeo = new THREE.ExtrudeGeometry(guardShape, {
+    depth: 0.056,
+    bevelEnabled: true,
+    bevelThickness: 0.011,
+    bevelSize: 0.01,
+    bevelSegments: 3,
+  });
+  guardGeo.center();
+  const guardMesh = new THREE.Mesh(guardGeo, goldMat);
+  guardMesh.position.y = 1.02;
+  guardMesh.castShadow = true;
+  guardMesh.receiveShadow = true;
+  sword.add(guardMesh);
+
+  // Faceted Sapphire Cabochon Jewel mounted at crossguard center
+  const sapphireMat = new THREE.MeshPhysicalMaterial({
+    color: 0x3b82f6,
+    emissive: new THREE.Color(0x2563eb),
+    emissiveIntensity: 0.72,
+    metalness: 0.12,
+    roughness: 0.08,
+    clearcoat: 1.0,
+    envMapIntensity: 1.6,
+  });
+  const guardGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.042, 1), sapphireMat);
+  guardGem.scale.set(0.95, 1.15, 0.72);
+  guardGem.position.set(0, 1.015, 0);
+  sword.add(guardGem);
+
+  // 3. Fluted Royal Midnight Leather Grip with Golden Wire Wraps (y: 1.06 -> 1.36)
+  const gripPoints = [
+    new THREE.Vector2(0.036, 0.0),
+    new THREE.Vector2(0.032, 0.07),
+    new THREE.Vector2(0.037, 0.15),
+    new THREE.Vector2(0.031, 0.23),
+    new THREE.Vector2(0.034, 0.3),
+  ];
+  const gripMat = new THREE.MeshStandardMaterial({
+    color: 0x1a2236,
+    metalness: 0.18,
+    roughness: 0.76,
+  });
+  const grip = new THREE.Mesh(new THREE.LatheGeometry(gripPoints, 24), gripMat);
+  grip.position.y = 1.06;
+  grip.castShadow = true;
+  sword.add(grip);
+
+  for (const ry of [1.13, 1.21, 1.29]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.037, 0.006, 8, 24), goldMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = ry;
+    sword.add(ring);
+  }
+
+  // 4. Gilded Wheel Pommel with Inset Sapphire Jewel (y = 1.42)
+  const pommelDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.042, 28), goldMat);
+  pommelDisc.rotation.x = Math.PI / 2;
+  pommelDisc.position.y = 1.42;
+  pommelDisc.castShadow = true;
+  sword.add(pommelDisc);
+
+  const pommelRim = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.01, 10, 28), goldMat);
+  pommelRim.position.y = 1.42;
+  sword.add(pommelRim);
+
+  const pommelGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.034, 1), sapphireMat);
+  pommelGem.scale.set(1, 1, 0.75);
+  pommelGem.position.y = 1.42;
+  sword.add(pommelGem);
+
+  const finial = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.04, 12), goldMat);
+  finial.position.y = 1.51;
+  sword.add(finial);
+
+  return sword;
 }
 
 /**
@@ -373,101 +519,83 @@ export function createRoundTableRig(
   innerRuneRing.position.y = TABLE_TOP_Y + 0.12;
   group.add(innerRuneRing);
 
-  // 4. REAL CC0 SCULPTED HERO CENTERPIECE: Excalibur plunged into Natural Photogrammetry Boulder
+  // 4. HERO CENTERPIECE: Sculpted King Arthur Diamond Broadsword plunged into Photogrammetry Basalt Boulder
   const excaliburGroup = new THREE.Group();
   excaliburGroup.position.y = TABLE_TOP_Y;
 
   // Grounded Contact AO shadow under the boulder
-  excaliburGroup.add(makeContactAOMesh(aoTexture, 0.72, 0.85));
+  excaliburGroup.add(makeContactAOMesh(aoTexture, 0.74, 0.85));
 
-  // Real photogrammetry stone_01 harmonized into dark veined volcanic obsidian boulder
+  // Real photogrammetry stone_01 harmonized into sculpted dark basalt boulder with crisp facet contrast
   const rockMesh = instantiateSculptedModel(
     models.anvilRock,
-    { targetMaxDim: 1.18, rotY: 0.4, pivotMode: "bottom", castShadow: true, receiveShadow: true },
+    { targetMaxDim: 1.24, rotY: 0.4, pivotMode: "bottom", castShadow: true, receiveShadow: true },
     {
-      tintHex: isLight ? 0x766c60 : 0x1c2538,
-      tintBlend: 0.78,
-      metalness: 0.2,
-      roughness: 0.72,
-      envMapIntensity: 0.9,
+      tintHex: isLight ? 0x7c7163 : 0x28334a,
+      tintBlend: 0.6,
+      metalness: 0.24,
+      roughness: 0.62,
+      envMapIntensity: 1.15,
     },
   );
   excaliburGroup.add(rockMesh);
 
-  // Glowing arcane rune collar where steel meets stone (refined gemstone shimmer)
+  // Subtle arcane rune fracture ring nestled right at the rock crown (zero mid-air floating!)
   const excaliburRuneMat = new THREE.MeshStandardMaterial({
-    color: 0x7cb8f0,
+    color: 0x8cc2f5,
     emissive: new THREE.Color(0x3f84db),
-    emissiveIntensity: 0.78,
+    emissiveIntensity: 0.72,
     roughness: 0.22,
-    metalness: 0.55,
+    metalness: 0.58,
   });
-  const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.01, 10, 32), excaliburRuneMat);
+  const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.008, 10, 32), excaliburRuneMat);
   collarRing.rotation.x = Math.PI / 2;
-  collarRing.position.y = 0.54;
+  collarRing.position.y = 0.27;
   excaliburGroup.add(collarRing);
 
-  // Real museum-sculpted antique_estoc sword plunged vertically blade-down into the boulder!
-  const swordMesh = instantiateSculptedModel(
-    models.excalibur,
-    {
-      targetHeight: 2.25,
-      rotX: Math.PI,
-      rotY: 0.35,
-      pivotMode: "bottom",
-      castShadow: true,
-      receiveShadow: true,
-    },
-    {
-      tintHex: 0xe6dfd0,
-      tintBlend: 0.22,
-      metalness: 0.88,
-      roughness: 0.28,
-      clearcoat: 0.18,
-      clearcoatRoughness: 0.26,
-      envMapIntensity: 1.1,
-    },
-  );
-  // Plunge lower steel blade deep into the natural basalt boulder so crossguard & hilt soar overhead
-  swordMesh.position.y = -0.15;
+  // Forged King Arthur Diamond-Section Broadsword plunged cleanly into the basalt boulder
+  const swordMesh = createHeroExcaliburSword(goldMat, excaliburRuneMat, isLight);
+  swordMesh.rotation.y = 0.28;
   excaliburGroup.add(swordMesh);
 
   group.add(excaliburGroup);
 
-  // 5. REAL CC0 SCULPTED FLOATING ASSASSIN'S BLADE (materializes in ASSASSINATION phase)
+  // 5. REAL CC0 SCULPTED FLOATING ASSASSIN'S BLADE (Cold Damascus Steel, zero neon plastic)
   const assassinBladeGroup = new THREE.Group();
-  assassinBladeGroup.position.set(0, TABLE_TOP_Y + 1.18, 0);
+  assassinBladeGroup.position.set(0, TABLE_TOP_Y + 1.16, 0);
   assassinBladeGroup.visible = false;
 
   const floatingDagger = instantiateSculptedModel(
     models.dagger,
     {
-      targetMaxDim: 1.22,
+      targetMaxDim: 1.24,
       rotX: Math.PI / 2,
       pivotMode: "center",
       castShadow: true,
       receiveShadow: false,
     },
     {
-      tintHex: 0x3b1824,
-      tintBlend: 0.55,
+      tintHex: 0x2a2c38,
+      tintBlend: 0.34,
       metalness: 0.92,
-      roughness: 0.2,
-      emissiveHex: 0xd9183c,
-      emissiveIntensity: 0.55,
-      clearcoat: 0.5,
-      envMapIntensity: 1.5,
+      roughness: 0.21,
+      emissiveHex: 0x520b1a,
+      emissiveIntensity: 0.1,
+      clearcoat: 0.35,
+      envMapIntensity: 1.4,
     },
   );
   assassinBladeGroup.add(floatingDagger);
-
-  const assassinBladeAuraMat = createOrganicMistMaterial(0xff294c);
-  const bladeAuraPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), assassinBladeAuraMat);
-  bladeAuraPlane.rotation.x = -Math.PI / 2;
-  bladeAuraPlane.position.y = -0.35;
-  assassinBladeGroup.add(bladeAuraPlane);
-
   group.add(assassinBladeGroup);
+
+  // Flat horizontal crimson aura mist anchored directly to tabletop surface (never tilts in mid-air!)
+  const assassinBladeAuraMat = createOrganicMistMaterial(0xe6294a);
+  assassinBladeAuraMat.uniforms.uOpacity.value = 0.42;
+  const assassinBladeAuraMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.38, 1.38), assassinBladeAuraMat);
+  assassinBladeAuraMesh.rotation.x = -Math.PI / 2;
+  assassinBladeAuraMesh.position.set(0, TABLE_TOP_Y + 0.022, 0);
+  assassinBladeAuraMesh.visible = false;
+  group.add(assassinBladeAuraMesh);
 
   return {
     group,
@@ -479,6 +607,7 @@ export function createRoundTableRig(
     excaliburGroup,
     excaliburRuneMat,
     assassinBladeGroup,
+    assassinBladeAuraMesh,
     assassinBladeAuraMat,
   };
 }
@@ -530,41 +659,43 @@ export function createQuestChaliceRig(
   group.add(chaliceModel);
   const chaliceMats = (chaliceModel.userData.harmonizedMaterials ?? []) as THREE.MeshPhysicalMaterial[];
 
-  // Translucent Sapphire/Gold Grail Light Core hovering inside the chalice bowl
+  // Luminous sacred wine/light meniscus disc nestled cleanly inside the chalice cup rim
   const coreMat = new THREE.MeshPhysicalMaterial({
-    color: 0x8ccaff,
-    emissive: new THREE.Color(0x4b9eff),
+    color: 0x7cbfff,
+    emissive: new THREE.Color(0x3b88f0),
     emissiveIntensity: 0,
-    roughness: 0.08,
-    metalness: 0.1,
-    transmission: 0.55,
-    ior: 1.65,
+    roughness: 0.12,
+    metalness: 0.18,
+    clearcoat: 0.8,
     transparent: true,
     opacity: 0,
+    side: THREE.DoubleSide,
   });
-  const coreOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.072, 1), coreMat);
-  coreOrb.position.y = 0.55;
+  const coreOrb = new THREE.Mesh(new THREE.CircleGeometry(0.068, 32), coreMat);
+  coreOrb.rotation.x = -Math.PI / 2;
+  coreOrb.position.y = 0.545;
   group.add(coreOrb);
 
-  // Real CC0 Sculpted Ornate Medieval Dagger plunged vertically into failed quest plinth!
+  // Real CC0 Sculpted Ornate Medieval Dagger in Cold Damascus Steel plunged into failed quest plinth
   const daggerGroup = new THREE.Group();
   const daggerMesh = instantiateSculptedModel(
     models.dagger,
     { targetHeight: 0.72, rotX: Math.PI, pivotMode: "bottom", castShadow: true, receiveShadow: true },
     {
-      tintHex: 0x451a24,
-      tintBlend: 0.52,
-      metalness: 0.9,
-      roughness: 0.22,
-      emissiveHex: 0xe61c42,
-      emissiveIntensity: 0.48,
+      tintHex: 0x2a2c38,
+      tintBlend: 0.34,
+      metalness: 0.92,
+      roughness: 0.21,
+      emissiveHex: 0x520b1a,
+      emissiveIntensity: 0.1,
       envMapIntensity: 1.4,
     },
   );
   daggerMesh.position.y = -0.06;
   daggerGroup.add(daggerMesh);
 
-  const daggerMistMat = createOrganicMistMaterial(0xff294c);
+  const daggerMistMat = createOrganicMistMaterial(0xe6294a);
+  daggerMistMat.uniforms.uOpacity.value = 0.36;
   const daggerMist = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), daggerMistMat);
   daggerMist.rotation.x = -Math.PI / 2;
   daggerMist.position.y = 0.068;
@@ -620,57 +751,71 @@ export function createQuestChaliceRig(
 }
 
 /**
- * Builds one of the 5 Reject Antique Brass Candleholders along the front arc of the Round Table
- * with real GLSL animated flickering fire shaders at the wick!
+ * Builds one of the 5 flush-inlaid Reject Cabochon Seal Gems nestled into burnished gold
+ * bezels along the front arc of the Round Table's inner gold ring (zero vertical clutter!).
  */
 export function createRejectBrazierRig(
-  models: CamelotModelLibrary,
+  _models: CamelotModelLibrary,
   index: number,
-  aoTexture: THREE.Texture,
+  _aoTexture: THREE.Texture,
   isLight: boolean,
 ): RejectBrazierRig {
   const isHammer = index === 5;
   const group = new THREE.Group();
-  const angle = Math.PI * 0.34 + ((index - 1) * (Math.PI * 0.32)) / 4;
-  const r = TABLE_RADIUS - 0.24;
-  group.position.set(Math.cos(angle) * r, TABLE_TOP_Y, Math.sin(angle) * r);
+  const angle = Math.PI * 0.30 + ((index - 1) * (Math.PI * 0.40)) / 4;
+  const r = 1.74;
+  group.position.set(Math.cos(angle) * r, TABLE_TOP_Y + 0.004, Math.sin(angle) * r);
 
-  group.add(makeContactAOMesh(aoTexture, 0.2, 0.72));
-
-  const candleHeight = isHammer ? 0.54 : 0.44;
-  const candleHolder = instantiateSculptedModel(
-    models.candleSingle,
-    { targetHeight: candleHeight, pivotMode: "bottom", castShadow: true, receiveShadow: true },
-    {
-      tintHex: isHammer ? 0x8f333f : isLight ? 0xc29342 : 0xd4a957,
-      tintBlend: isHammer ? 0.58 : 0.35,
-      metalness: 0.85,
-      roughness: 0.3,
-      envMapIntensity: 1.35,
-    },
+  const bezelMat = new THREE.MeshPhysicalMaterial({
+    color: isHammer ? 0xa33d4a : isLight ? 0xb58630 : 0xd6ad58,
+    metalness: 0.9,
+    roughness: 0.24,
+    clearcoat: 0.25,
+  });
+  const bezel = new THREE.Mesh(
+    new THREE.CylinderGeometry(isHammer ? 0.072 : 0.058, isHammer ? 0.086 : 0.07, 0.024, 24),
+    bezelMat,
   );
-  group.add(candleHolder);
+  bezel.position.y = 0.012;
+  group.add(bezel);
 
-  // Real GLSL FBM Volumetric Flame positioned at the candle wick
-  const flame = createFlameBillboards(isHammer ? 0.18 : 0.13, isHammer ? 0.3 : 0.22, isHammer);
-  flame.group.position.y = candleHeight - 0.035;
+  const gemMat = new THREE.MeshPhysicalMaterial({
+    color: isLight ? 0x3b352c : 0x161c2a,
+    emissive: new THREE.Color(0x000000),
+    emissiveIntensity: 0,
+    metalness: 0.22,
+    roughness: 0.14,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.12,
+  });
+  const gem = new THREE.Mesh(
+    new THREE.SphereGeometry(isHammer ? 0.052 : 0.042, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    gemMat,
+  );
+  gem.scale.set(1, 0.65, 1);
+  gem.position.y = 0.02;
+  group.add(gem);
+
+  // Subtle low-profile GLSL ember wisp when a reject seal is lit
+  const flame = createFlameBillboards(isHammer ? 0.1 : 0.075, isHammer ? 0.16 : 0.11, isHammer);
+  flame.group.position.y = 0.032;
   flame.group.visible = false;
   group.add(flame.group);
 
-  // Tiny incandescent wick ember orb
   const glowOrb = new THREE.Mesh(
-    new THREE.SphereGeometry(isHammer ? 0.028 : 0.02, 10, 10),
+    new THREE.SphereGeometry(isHammer ? 0.018 : 0.014, 8, 8),
     new THREE.MeshBasicMaterial({
       color: isHammer ? 0xff4064 : 0xffcf70,
     }),
   );
-  glowOrb.position.y = candleHeight - 0.015;
+  glowOrb.position.y = 0.045;
   glowOrb.visible = false;
   group.add(glowOrb);
 
   return {
     index,
     group,
+    gemMat,
     flameGroup: flame.group,
     flameMats: flame.mats,
     glowOrb,
@@ -680,8 +825,9 @@ export function createRejectBrazierRig(
 
 /**
  * Builds a Museum-Sculpted Bronze/Alabaster Warhorse Knight Bust (horse_head.glb)
- * mounted on a beveled enamel medallion plinth + real CC0 Crusader Kite Shield (shield.glb)
- * + sculpted Gothic Royal Crown + GLSL Organic Shadow Mist & Astral Sigil.
+ * seated seamlessly inside a circular stepped obsidian-and-brass socket collar
+ * (completely concealing the model's built-in rectangular plinth) + double gold-sapphire
+ * expedition plinth halo + sculpted Gothic Royal Crown + GLSL Organic Shadow Mist & Astral Sigil.
  */
 export function createKnightPieceRig(
   models: CamelotModelLibrary,
@@ -702,7 +848,7 @@ export function createKnightPieceRig(
   root.rotation.y = Math.atan2(-x, -z);
 
   // Grounded Contact AO Shadow Decal
-  root.add(makeContactAOMesh(aoTexture, 0.46, isEmpty ? 0.32 : 0.82));
+  root.add(makeContactAOMesh(aoTexture, 0.48, isEmpty ? 0.28 : 0.82));
 
   const pieceLiftGroup = new THREE.Group();
   root.add(pieceLiftGroup);
@@ -710,81 +856,101 @@ export function createKnightPieceRig(
   const accentColor = new THREE.Color(accentHex);
 
   const medallionMat = new THREE.MeshPhysicalMaterial({
-    color: isLight ? 0xe5dcc9 : 0x141d30,
-    metalness: isLight ? 0.2 : 0.48,
-    roughness: isLight ? 0.42 : 0.3,
-    clearcoat: 0.48,
-    clearcoatRoughness: 0.2,
+    color: isLight ? 0xe5dcc9 : 0x131b2e,
+    metalness: isLight ? 0.18 : 0.48,
+    roughness: isLight ? 0.44 : 0.3,
+    clearcoat: 0.42,
+    clearcoatRoughness: 0.22,
     transparent: isEmpty,
-    opacity: isEmpty ? 0.34 : 1.0,
+    opacity: isEmpty ? 0.3 : 1.0,
   });
 
   const trimGoldMat = new THREE.MeshPhysicalMaterial({
-    color: isLight ? 0xb58630 : 0xe0b965,
+    color: isLight ? 0xb58630 : 0xdfb762,
     metalness: 0.92,
-    roughness: 0.2,
-    clearcoat: 0.35,
+    roughness: 0.22,
+    clearcoat: 0.3,
     transparent: isEmpty,
-    opacity: isEmpty ? 0.38 : 1.0,
+    opacity: isEmpty ? 0.36 : 1.0,
   });
 
-  // Low sculpted stepped coin plinth for the bust to rest on
-  const coinBase = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.35, 0.075, 36), medallionMat);
-  coinBase.position.y = 0.038;
+  // Lower circular coin base
+  const coinBase = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.41, 0.06, 48), medallionMat);
+  coinBase.position.y = 0.03;
   coinBase.castShadow = !isEmpty;
   coinBase.receiveShadow = true;
   pieceLiftGroup.add(coinBase);
 
-  const goldBead = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.014, 10, 40), trimGoldMat);
-  goldBead.rotation.x = Math.PI / 2;
-  goldBead.position.y = 0.072;
-  pieceLiftGroup.add(goldBead);
+  const lowerGoldBead = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.012, 10, 48), trimGoldMat);
+  lowerGoldBead.rotation.x = Math.PI / 2;
+  lowerGoldBead.position.y = 0.06;
+  pieceLiftGroup.add(lowerGoldBead);
+
+  // Upper circular socket collar (diameter 0.65 completely buries all 4 corners of horse_head plinth)
+  if (!isEmpty) {
+    const socketCollar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.325, 0.35, 0.11, 48),
+      medallionMat,
+    );
+    socketCollar.position.y = 0.095;
+    socketCollar.castShadow = true;
+    socketCollar.receiveShadow = true;
+    pieceLiftGroup.add(socketCollar);
+
+    const upperGoldRim = new THREE.Mesh(new THREE.TorusGeometry(0.326, 0.013, 10, 48), trimGoldMat);
+    upperGoldRim.rotation.x = Math.PI / 2;
+    upperGoldRim.position.y = 0.15;
+    pieceLiftGroup.add(upperGoldRim);
+  }
 
   // Seat-colored glowing enamel identification collar
   const enamelRingMat = new THREE.MeshStandardMaterial({
     color: accentColor,
     emissive: accentColor,
-    emissiveIntensity: isEmpty ? 0.14 : 0.52,
+    emissiveIntensity: isEmpty ? 0.14 : 0.48,
     metalness: 0.38,
-    roughness: 0.22,
+    roughness: 0.24,
   });
-  const enamelRing = new THREE.Mesh(new THREE.TorusGeometry(0.345, 0.018, 10, 40), enamelRingMat);
+  const enamelRing = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.014, 10, 48), enamelRingMat);
   enamelRing.rotation.x = Math.PI / 2;
-  enamelRing.position.y = 0.032;
+  enamelRing.position.y = 0.026;
   pieceLiftGroup.add(enamelRing);
 
   // REAL MUSEUM-SCULPTED BRONZE/ALABASTER WARHORSE KNIGHT BUST (horse_head.glb)
+  // Scaled to 0.76 and sunk to y = 0.0 so all 4 square base corners sit 4cm inside the circular socket!
   if (!isEmpty) {
     const horseBust = instantiateSculptedModel(
       models.knight,
       {
-        targetHeight: 0.84,
+        targetHeight: 0.76,
         pivotMode: "bottom",
         castShadow: true,
         receiveShadow: true,
       },
       isLight
         ? {
-            tintHex: 0xefe7d6,
-            tintBlend: 0.88,
-            stripAlbedoMap: true,
-            metalness: 0.1,
-            roughness: 0.42,
-            clearcoat: 0.22,
-            clearcoatRoughness: 0.28,
-            envMapIntensity: 0.85,
+            tintHex: 0xf4ecde,
+            tintBlend: 0.56,
+            stripAlbedoMap: false,
+            metalness: 0.08,
+            roughness: 0.44,
+            clearcoat: 0.14,
+            clearcoatRoughness: 0.26,
+            envMapIntensity: 0.92,
           }
         : {
-            tintHex: 0x8f7a58,
-            tintBlend: 0.32,
-            metalness: 0.78,
+            tintHex: 0xdfb97a,
+            tintBlend: 0.68,
+            metalness: 0.46,
             roughness: 0.34,
-            clearcoat: 0.14,
-            clearcoatRoughness: 0.28,
-            envMapIntensity: 1.15,
+            emissiveHex: 0x241809,
+            emissiveIntensity: 0.16,
+            clearcoat: 0.18,
+            clearcoatRoughness: 0.26,
+            envMapIntensity: 1.7,
           },
     );
-    horseBust.position.y = 0.072;
+    horseBust.position.y = 0.0;
     pieceLiftGroup.add(horseBust);
   }
 
@@ -800,37 +966,44 @@ export function createKnightPieceRig(
   // Floating Sculpted Gothic Royal Crown (visible when isLeader)
   const crownGoldMat = trimGoldMat.clone();
   crownGoldMat.emissive = new THREE.Color(0xc99224);
-  crownGoldMat.emissiveIntensity = 0.42;
+  crownGoldMat.emissiveIntensity = 0.38;
   const crownGroup = createGothicRoyalCrown(crownGoldMat);
-  crownGroup.position.y = 1.14;
+  crownGroup.position.y = 0.94;
   crownGroup.visible = false;
   pieceLiftGroup.add(crownGroup);
 
-  // REAL CC0 SCULPTED CRUSADER KITE SHIELD (shield.glb) harmonized in Royal Sapphire & Gold!
+  // Sleek Concentric Double Illuminated Gold & Sapphire Plinth Halo (replaces plastic surfboard shield!)
   const shieldGroup = new THREE.Group();
-  shieldGroup.position.set(0.32, 0.075, 0.26);
-  shieldGroup.rotation.set(-0.14, 0.65, 0);
   shieldGroup.visible = false;
 
-  const kiteShield = instantiateSculptedModel(
-    models.shield,
-    { targetHeight: 0.56, pivotMode: "bottom", castShadow: true, receiveShadow: true },
-    {
-      tintHex: 0x4b93ff,
-      tintBlend: 0.64,
-      metalness: 0.58,
-      roughness: 0.28,
-      emissiveHex: 0x2563eb,
-      emissiveIntensity: 0.42,
-      clearcoat: 0.48,
-      envMapIntensity: 1.5,
-    },
-  );
-  shieldGroup.add(kiteShield);
+  const teamOuterHaloMat = new THREE.MeshBasicMaterial({
+    color: 0x62a8ff,
+    transparent: true,
+    opacity: 0.72,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const teamOuterHalo = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.47, 48), teamOuterHaloMat);
+  teamOuterHalo.rotation.x = -Math.PI / 2;
+  teamOuterHalo.position.y = 0.015;
+  shieldGroup.add(teamOuterHalo);
+
+  const teamGoldCollarMat = new THREE.MeshStandardMaterial({
+    color: 0xf5d68a,
+    emissive: new THREE.Color(0xc99a32),
+    emissiveIntensity: 0.62,
+    metalness: 0.9,
+    roughness: 0.22,
+  });
+  const teamGoldCollar = new THREE.Mesh(new THREE.TorusGeometry(0.415, 0.011, 10, 48), teamGoldCollarMat);
+  teamGoldCollar.rotation.x = Math.PI / 2;
+  teamGoldCollar.position.y = 0.018;
+  shieldGroup.add(teamGoldCollar);
   pieceLiftGroup.add(shieldGroup);
 
   // Volumetric Fresnel-feathered Golden Speaker Spotlight Cone (whisper-subtle elegance) + Ripple Ring
-  const speakerBeamMat = createVolumetricBeamMaterial(0xf5d68a, 0.085);
+  const speakerBeamMat = createVolumetricBeamMaterial(0xf5d68a, 0.08);
   const speakerBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.56, 3.4, 32, 1, true), speakerBeamMat);
   speakerBeam.position.y = 1.72;
   speakerBeam.visible = false;
@@ -839,35 +1012,20 @@ export function createKnightPieceRig(
   const speakerWaveMat = new THREE.MeshBasicMaterial({
     color: 0xffd87a,
     transparent: true,
-    opacity: 0.68,
+    opacity: 0.62,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
-  const speakerWave = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.44, 40), speakerWaveMat);
+  const speakerWave = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.475, 44), speakerWaveMat);
   speakerWave.rotation.x = -Math.PI / 2;
   speakerWave.position.y = 0.022;
   speakerWave.visible = false;
   root.add(speakerWave);
 
-  // Sculpted Organic Molten Wax Vote Seal
-  const voteSealMat = new THREE.MeshPhysicalMaterial({
-    color: 0xdcb460,
-    emissive: new THREE.Color(0x000000),
-    emissiveIntensity: 0.35,
-    metalness: 0.22,
-    roughness: 0.32,
-    clearcoat: 0.72,
-    clearcoatRoughness: 0.18,
-  });
-  const voteSeal = createOrganicWaxSeal(voteSealMat);
-  voteSeal.position.set(-0.26, 0.008, 0.34);
-  voteSeal.visible = false;
-  root.add(voteSeal);
-
   // GLSL Swirling Organic Crimson Shadow Mist (Evil Fog-of-War, strictly hidden on hideIdentity!)
   const visionEvilMat = createOrganicMistMaterial(0xff3058);
-  const visionEvilMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 1.16), visionEvilMat);
+  const visionEvilMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.18), visionEvilMat);
   visionEvilMesh.rotation.x = -Math.PI / 2;
   visionEvilMesh.position.y = 0.018;
   visionEvilMesh.visible = false;
@@ -875,7 +1033,7 @@ export function createKnightPieceRig(
 
   // GLSL Orbiting Astral Twin-Star Constellation (Percival unordered Merlin candidates)
   const visionMysticMat = createAstralSigilMaterial(0xc4a1ff);
-  const visionMysticMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 1.14), visionMysticMat);
+  const visionMysticMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 1.16), visionMysticMat);
   visionMysticMesh.rotation.x = -Math.PI / 2;
   visionMysticMesh.position.y = 0.024;
   visionMysticMesh.visible = false;
@@ -883,8 +1041,8 @@ export function createKnightPieceRig(
 
   // GLSL Assassin Crimson Lock-On Mist Ring
   const assassinLockMat = createOrganicMistMaterial(0xff1e44);
-  assassinLockMat.uniforms.uOpacity.value = 0.95;
-  const assassinLockMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), assassinLockMat);
+  assassinLockMat.uniforms.uOpacity.value = 0.92;
+  const assassinLockMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 1.32), assassinLockMat);
   assassinLockMesh.rotation.x = -Math.PI / 2;
   assassinLockMesh.position.y = 0.028;
   assassinLockMesh.visible = false;
@@ -905,8 +1063,6 @@ export function createKnightPieceRig(
     speakerBeamMat,
     speakerWave,
     speakerWaveMat,
-    voteSeal,
-    voteSealMat,
     visionEvilMesh,
     visionEvilMat,
     visionMysticMesh,
@@ -979,8 +1135,10 @@ export function createGothicSanctumHall(
   });
 
   for (let i = 0; i < 6; i++) {
-    const ang = (i * Math.PI * 2) / 6 + Math.PI / 6;
-    const dist = 8.8;
+    // Place columns at 0°, 60°, 120°, 180°, 240°, 300° along radius 11.8 so the front/rear
+    // sightlines (±90°) and full orbit camera radius stay 100% unobstructed.
+    const ang = (i * Math.PI * 2) / 6;
+    const dist = 11.8;
     const px = Math.cos(ang) * dist;
     const pz = Math.sin(ang) * dist;
 
@@ -1011,13 +1169,13 @@ export function createGothicSanctumHall(
     group.add(colGroup);
   }
 
-  // 4 Real CC0 3-Branch Antique Brass Candelabra standing on stone pedestals around the dais
+  // 2 Rear-Flanking CC0 3-Branch Antique Brass Candelabra framed cleanly inside the top background
   const brazierLights: THREE.PointLight[] = [];
   const fireMaterials: THREE.ShaderMaterial[] = [];
-  const candAngles = [-Math.PI * 0.76, -Math.PI * 0.24, Math.PI * 0.24, Math.PI * 0.76];
+  const candAngles = [-Math.PI * 0.7, -Math.PI * 0.3];
 
   for (const ang of candAngles) {
-    const dist = 5.35;
+    const dist = 6.85;
     const cx = Math.cos(ang) * dist;
     const cz = Math.sin(ang) * dist;
 
@@ -1035,7 +1193,7 @@ export function createGothicSanctumHall(
     pedTop.position.y = 1.58;
     standGroup.add(pedTop);
 
-    const candHeight = 1.42;
+    const candHeight = 1.38;
     const candModel = instantiateSculptedModel(
       models.candelabra,
       { targetHeight: candHeight, pivotMode: "bottom", castShadow: true, receiveShadow: true },
@@ -1044,50 +1202,50 @@ export function createGothicSanctumHall(
         tintBlend: 0.4,
         metalness: 0.88,
         roughness: 0.28,
-        envMapIntensity: 1.35,
+        envMapIntensity: 1.25,
       },
     );
     candModel.position.y = 1.63;
     standGroup.add(candModel);
 
-    // 3 live GLSL animated flames perched dead-center on the 3 candle wicks!
+    // 3 live GLSL animated flames perched dead-center on the 3 candle wicks
     const flameOffsets: [number, number][] = [
-      [-0.5, candHeight - 0.1],
+      [-0.48, candHeight - 0.1],
       [0, candHeight + 0.01],
-      [0.5, candHeight - 0.1],
+      [0.48, candHeight - 0.1],
     ];
     for (const [fx, fy] of flameOffsets) {
-      const fl = createFlameBillboards(0.22, 0.36, false);
+      const fl = createFlameBillboards(0.18, 0.28, false);
       fl.group.position.set(fx, 1.63 + fy, 0);
       standGroup.add(fl.group);
       fireMaterials.push(...fl.mats);
     }
 
-    // Localized warm candlelight only around each corner candelabrum (zero muddy table spill!)
-    const light = new THREE.PointLight(0xffb46b, isLight ? 1.1 : 2.6, 5.4, 2.2);
-    light.position.set(0, 1.63 + candHeight + 0.3, 0);
+    // Gentle localized candlelight framing the deep colonnade (zero foreground crowding!)
+    const light = new THREE.PointLight(0xffb46b, isLight ? 0.9 : 1.9, 4.8, 2.2);
+    light.position.set(0, 1.63 + candHeight + 0.25, 0);
     standGroup.add(light);
     brazierLights.push(light);
 
     group.add(standGroup);
   }
 
-  // 2 Towering Veiled Gothic Stone Statues flanking the misty rear cathedral arch!
+  // 2 Towering Veiled Gothic Stone Statues set deep into the misty rear cathedral apse
   for (const side of [-1, 1]) {
     const statueWrap = new THREE.Group();
-    statueWrap.position.set(side * 4.5, -1.6, -6.5);
-    statueWrap.rotation.y = side * -0.35;
-    statueWrap.add(makeContactAOMesh(aoTexture, 1.4, 0.65));
+    statueWrap.position.set(side * 3.9, -1.6, -9.4);
+    statueWrap.rotation.y = side * -0.26;
+    statueWrap.add(makeContactAOMesh(aoTexture, 1.3, 0.55));
 
     const statue = instantiateSculptedModel(
       models.gothicStatue,
-      { targetHeight: 4.85, pivotMode: "bottom", castShadow: false, receiveShadow: true },
+      { targetHeight: 3.9, pivotMode: "bottom", castShadow: false, receiveShadow: true },
       {
         tintHex: isLight ? 0xcfc5b3 : 0x263147,
         tintBlend: 0.74,
         metalness: 0.18,
         roughness: 0.72,
-        envMapIntensity: 0.9,
+        envMapIntensity: 0.85,
       },
     );
     statueWrap.add(statue);

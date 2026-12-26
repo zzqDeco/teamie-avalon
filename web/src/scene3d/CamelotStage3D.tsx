@@ -115,16 +115,17 @@ export default function CamelotStage3D({
                 node.style.pointerEvents = "none";
                 continue;
               }
-              const tagH = node.offsetHeight || 52;
-              const tagW = node.offsetWidth || 128;
+              const tagH = node.offsetHeight || 28;
+              const tagW = node.offsetWidth || 104;
               const halfW = tagW / 2 + 10;
-              const minY = topHudH + tagH + 22;
-              const maxY = Math.max(minY + 12, rectH - bottomHudH - 22);
+              const halfH = tagH / 2;
+              const minY = topHudH + halfH + 14;
+              const maxY = Math.max(minY + 12, rectH - bottomHudH - halfH - 14);
               const clampedX = Math.max(halfW, Math.min(rectW - halfW, proj.xPx));
-              const clampedY = Math.max(minY, Math.min(maxY, proj.yPx - 12));
+              const clampedY = Math.max(minY, Math.min(maxY, proj.yPx));
               node.style.opacity = "1";
               node.style.pointerEvents = "";
-              node.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0) translate(-50%, -100%) scale(${proj.depthScale.toFixed(3)})`;
+              node.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0) translate(-50%, -50%) scale(${proj.depthScale.toFixed(3)})`;
             }
           },
           onContextLost: () => {
@@ -221,7 +222,7 @@ export default function CamelotStage3D({
         </div>
       )}
 
-      {/* Zero-Rerender 3D-Projected Crisp Glassmorphic Knight Nameplates */}
+      {/* Zero-Rerender Radial-Outer Single-Row Jewel Knight Capsules */}
       <div className="av-stage3d-seats-layer">
         {view.seats.map((s) => {
           const clickable = isSeatClickable(s);
@@ -248,7 +249,6 @@ export default function CamelotStage3D({
               disabled={!clickable}
               onClick={() => onSeatClick(s)}
               className={[
-                "av-seat-card",
                 "av-seat-3d-tag",
                 clickable ? "can-pick" : "",
                 hoveredSeat === s.seat ? "is-3d-hovered" : "",
@@ -261,87 +261,76 @@ export default function CamelotStage3D({
                 .filter(Boolean)
                 .join(" ")}
             >
-              <div className="av-seat-top">
-                <div className="av-seat-id">
-                  <span className="av-seat-seal" style={{ background: sealColor }}>
-                    {s.seat}
-                  </span>
-                  <span className="av-seat-name" title={s.displayName}>
-                    {s.displayName}
-                  </span>
-                </div>
+              <span className="av-3d-seal" style={{ background: sealColor }}>
+                {s.seat}
+              </span>
+              <span className="av-3d-name" title={s.displayName}>
+                {s.displayName}
+              </span>
 
-                <div className="av-seat-icons">
-                  {s.isLeader && (
-                    <span className="av-crown-token" title="本任队长">
-                      <CrownLeaderIcon className="av-svg-sm" />
-                    </span>
-                  )}
-                  {(s.onProposedTeam || pickedForTeam) && (
-                    <span className="av-shield-token" title="远征车队成员">
-                      <ExpeditionShieldIcon className="av-svg-sm" />
-                    </span>
-                  )}
-                  {s.isCurrentSpeaker && (
-                    <span className="av-eq-bars" title="正在发言">
-                      <span className="av-eq-bar b1" />
-                      <span className="av-eq-bar b2" />
-                      <span className="av-eq-bar b3" />
-                    </span>
-                  )}
-                </div>
-              </div>
+              {s.seat === you.seat && (
+                <span className="av-3d-chip gold" title="我的席位">
+                  我
+                </span>
+              )}
+              {s.isLeader && (
+                <span className="av-crown-token" title="本任队长">
+                  <CrownLeaderIcon className="av-svg-xs" />
+                </span>
+              )}
+              {(s.onProposedTeam || pickedForTeam) && (
+                <span className="av-shield-token" title="远征车队成员">
+                  <ExpeditionShieldIcon className="av-svg-xs" />
+                </span>
+              )}
+              {s.isCurrentSpeaker && (
+                <span className="av-eq-bars" title="正在发言">
+                  <span className="av-eq-bar b1" />
+                  <span className="av-eq-bar b2" />
+                  <span className="av-eq-bar b3" />
+                </span>
+              )}
 
-              <div className="av-seat-bottom">
-                <div className="av-seat-chip-row">
-                  {s.seat === you.seat && <span className="av-badge gold">我</span>}
-                  {s.isHost && view.phase === "LOBBY" && (
-                    <span className="av-badge gold">房主</span>
-                  )}
-                  {s.isLeader && <span className="av-badge gold">队长</span>}
-                  {s.onProposedTeam && !canPickTeam && (
-                    <span className="av-badge good">车队</span>
-                  )}
-                  {view.phase === "PROPOSAL_SPEECH" &&
-                    s.hasSpokenThisTurn &&
-                    !s.isCurrentSpeaker && <span className="av-badge emerald">✓已言</span>}
-                  {view.phase === "TEAM_VOTE" && (
-                    <span className={`av-badge ${s.hasVotedTeam ? "emerald" : ""}`}>
-                      {s.hasVotedTeam ? "✓落章" : "待投"}
-                    </span>
-                  )}
-                  {s.lastPublicVote !== undefined && view.phase !== "TEAM_VOTE" && (
-                    <span className={`av-badge ${s.lastPublicVote ? "good" : "evil"}`}>
-                      {s.lastPublicVote ? "⚪赞" : "⚫反"}
-                    </span>
-                  )}
-                </div>
-
-                {pickedForTeam ? (
-                  <span className="av-badge aim-team">✓上车</span>
-                ) : pickedForAssassin ? (
-                  <span className="av-badge aim-danger">🎯刺杀</span>
-                ) : s.revealedRole ? (
+              {view.phase === "TEAM_VOTE" && s.hasVotedTeam && (
+                <span className="av-3d-chip emerald" title="已暗扣火漆章">
+                  ✓
+                </span>
+              )}
+              {s.lastPublicVote !== undefined &&
+                view.phase !== "TEAM_VOTE" &&
+                view.phase !== "LOBBY" && (
                   <span
-                    className={`av-badge ${
-                      s.revealedAlignment === "GOOD" ? "good" : "evil"
-                    }`}
+                    className={`av-3d-chip ${s.lastPublicVote ? "good" : "evil"}`}
+                    title={s.lastPublicVote ? "上轮公开白章赞成" : "上轮公开黑章反对"}
                   >
-                    {roleTitles[s.revealedRole] || s.revealedRoleName}
+                    {s.lastPublicVote ? "赞" : "反"}
                   </span>
-                ) : isSeenEvil ? (
-                  <span className="av-badge evil">红方暗影</span>
-                ) : isMerlinCand ? (
-                  <span className="av-badge mystic">梅林候选</span>
-                ) : isEvilAlly ? (
-                  <span className="av-badge evil">红方同盟</span>
-                ) : null}
-              </div>
+                )}
+
+              {pickedForTeam ? (
+                <span className="av-3d-chip aim-team">上车</span>
+              ) : pickedForAssassin ? (
+                <span className="av-3d-chip aim-danger">🎯刺杀</span>
+              ) : s.revealedRole ? (
+                <span
+                  className={`av-3d-chip ${
+                    s.revealedAlignment === "GOOD" ? "good" : "evil"
+                  }`}
+                >
+                  {roleTitles[s.revealedRole] || s.revealedRoleName}
+                </span>
+              ) : isSeenEvil ? (
+                <span className="av-3d-chip evil">暗影</span>
+              ) : isMerlinCand ? (
+                <span className="av-3d-chip mystic">梅林?</span>
+              ) : isEvilAlly ? (
+                <span className="av-3d-chip evil">同盟</span>
+              ) : null}
             </button>
           );
         })}
 
-        {/* Empty Seat Ghost Tags in Lobby */}
+        {/* Empty Seat Minimal Ghost Capsules in Lobby */}
         {Array.from({ length: emptySeatCount }).map((_, idx) => {
           const slotNum = view.seats.length + idx + 1;
           return (
@@ -354,36 +343,30 @@ export default function CamelotStage3D({
                   tagNodesRef.current.delete(slotNum);
                 }
               }}
-              className="av-seat-card av-seat-3d-tag is-empty-slot"
+              className="av-seat-3d-tag is-empty-slot"
             >
-              <div className="av-seat-top">
-                <div className="av-seat-id">
-                  <span className="av-seat-seal av-seat-seal-empty">{slotNum}</span>
-                  <span className="av-seat-empty-txt">虚位以待</span>
-                </div>
-              </div>
+              <span className="av-3d-seal av-seat-seal-empty">{slotNum}</span>
+              <span className="av-seat-empty-txt">待入座</span>
             </div>
           );
         })}
       </div>
 
-      {/* Bottom Glassmorphic Floating HUD (5-Reject Bar + Camera Controls) */}
+      {/* Unified Single-Row Bottom Capsule HUD (5-Reject Pips + Camera Presets) */}
       <div ref={bottomHudRef} className="av-stage3d-bottom-hud">
-        <div className="av-stage3d-controls-row">
-          <div className="av-stage3d-hint-pill">
+        <div
+          className="av-hud-glass av-stage3d-bottom-bar"
+          title={`卡美洛 3D 圆桌 · ${view.seats.length}/${totalRingSlots} 骑士 · 拖拽可环视圆桌`}
+        >
+          <div className="av-bottom-left">
             {canPickTeam ? (
               <span className="av-hint-gold">
-                ✦ 点击 3D 骑士棋子或名牌点选远征车队 ({selectedTeam.length}/{activeTeamSize})
+                ✦ 点选车队 ({selectedTeam.length}/{activeTeamSize})
               </span>
             ) : canPickAssassin ? (
-              <span className="av-hint-danger">
-                🗡️ 刺客亮刀 · 点击 3D 蓝方席位锁定梅林目标
-              </span>
-            ) : (
-              <span>
-                卡美洛 3D 圣殿 · {view.seats.length}/{totalRingSlots} 骑士 · 拖拽可环视圆桌
-              </span>
-            )}
+              <span className="av-hint-danger">🗡️ 点击蓝方席位刺杀</span>
+            ) : null}
+            {bottomOverlay}
           </div>
 
           <div className="av-cam-pills" role="group" aria-label="3D 镜头视角控制">
@@ -392,21 +375,21 @@ export default function CamelotStage3D({
               className={`av-cam-btn ${cameraPreset === "standard" ? "active" : ""}`}
               onClick={() => handlePreset("standard")}
             >
-              标准圆桌
+              标准
             </button>
             <button
               type="button"
               className={`av-cam-btn ${cameraPreset === "tactical" ? "active" : ""}`}
               onClick={() => handlePreset("tactical")}
             >
-              俯视战术
+              俯视
             </button>
             <button
               type="button"
               className={`av-cam-btn ${cameraPreset === "dramatic" ? "active" : ""}`}
               onClick={() => handlePreset("dramatic")}
             >
-              戏剧低角
+              低角
             </button>
             <button
               type="button"
@@ -418,8 +401,6 @@ export default function CamelotStage3D({
             </button>
           </div>
         </div>
-
-        {bottomOverlay}
       </div>
     </div>
   );

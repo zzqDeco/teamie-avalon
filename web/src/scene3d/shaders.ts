@@ -159,16 +159,18 @@ export function createManaRibbonMaterial(colorHex: number): THREE.ShaderMaterial
       uniform vec3 uCoreColor;
       varying vec2 vUv;
       void main() {
-        // Soft taper at start & end of arc
+        // Soft taper at start & end of inlaid tabletop channel
         float endFade = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
-        // Traveling dual harmonic pulses along the arc
-        float p1 = pow(0.5 + 0.5 * sin((vUv.x * 14.0 - uTime * 3.8)), 4.0);
-        float p2 = pow(0.5 + 0.5 * sin((vUv.x * 26.0 - uTime * 6.2) + 1.4), 6.0);
-        // Soft radial core along tube circumference
-        float strand = 0.42 + 0.58 * sin(vUv.y * 3.14159265);
-        float alpha = endFade * strand * (0.16 + p1 * 0.34 + p2 * 0.24);
-        vec3 col = mix(uColor, uCoreColor, clamp(p1 * 0.32 + p2 * 0.4, 0.0, 0.65));
-        gl_FragColor = vec4(col * 0.96, alpha);
+        // Traveling dual harmonic pulses along the rune track
+        float p1 = pow(0.5 + 0.5 * sin((vUv.x * 14.0 - uTime * 3.4)), 4.0);
+        float p2 = pow(0.5 + 0.5 * sin((vUv.x * 24.0 - uTime * 5.6) + 1.4), 6.0);
+        // Feathered stone-inlay channel with crisp molten center hairline
+        float edge = max(0.0, sin(vUv.y * 3.14159265));
+        float strand = pow(edge, 1.85);
+        float coreLine = exp(-pow((vUv.y - 0.5) * 9.5, 2.0));
+        float alpha = endFade * (strand * (0.20 + p1 * 0.28 + p2 * 0.18) + coreLine * (0.34 + p1 * 0.36));
+        vec3 col = mix(uColor, uCoreColor, clamp(coreLine * 0.45 + p2 * 0.35, 0.0, 0.72));
+        gl_FragColor = vec4(col * 0.96, clamp(alpha, 0.0, 0.88));
       }
     `,
   });
@@ -227,9 +229,10 @@ export function createOrganicMistMaterial(colorHex: number): THREE.ShaderMateria
         float w2 = noise(vec2(ang * 6.0 - uTime * 1.4, r * 8.0 + uTime * 0.5));
         float wisps = smoothstep(0.28, 0.88, w1 * 0.62 + w2 * 0.48);
 
-        // Subtle crisp etched inner sigil ring
+        // Subtle crisp etched inner sigil ring with strict circular outer fade (zero quad edge clipping)
         float innerEdge = exp(-pow((r - 0.64) * 26.0, 2.0)) * (0.45 + 0.55 * sin(ang * 8.0 + uTime * 2.0));
-        float alpha = (ring * wisps * 0.82 + innerEdge * 0.45) * uOpacity;
+        float outerMask = smoothstep(0.94, 0.72, r);
+        float alpha = (ring * wisps * 0.82 + innerEdge * 0.45) * uOpacity * outerMask;
         if (alpha < 0.01) discard;
         vec3 col = uColor * (1.0 + innerEdge * 0.65);
         gl_FragColor = vec4(col, alpha);
@@ -274,7 +277,8 @@ export function createAstralSigilMaterial(colorHex = 0xc29eff): THREE.ShaderMate
         float twinStars = pow(0.5 + 0.5 * cos(ang * 2.0 + uTime * 2.2), 16.0) * exp(-pow((r - 0.72) * 14.0, 2.0));
         float halo = smoothstep(0.45, 0.72, r) * smoothstep(0.95, 0.72, r) * 0.24;
 
-        float alpha = ring1 * (0.45 + 0.55 * dashes) + ring2 + twinStars * 1.2 + halo;
+        float outerMask = smoothstep(0.94, 0.74, r);
+        float alpha = (ring1 * (0.45 + 0.55 * dashes) + ring2 + twinStars * 1.2 + halo) * outerMask;
         if (alpha < 0.01) discard;
         vec3 col = mix(uColor, vec3(1.0, 0.97, 1.0), clamp(twinStars, 0.0, 0.9));
         gl_FragColor = vec4(col * 1.2, clamp(alpha, 0.0, 0.92));
