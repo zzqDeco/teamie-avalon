@@ -91,6 +91,30 @@ function formatClock(sec: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+/**
+ * Translates backend MCP tool-oriented guidance into natural Chinese tabletop narration
+ * for human players without altering the backend MCP protocol strings seen by AI Agents.
+ */
+function humanizeGuidanceText(raw?: string): string {
+  if (!raw) return "";
+  return raw
+    .replace(/调用\s*propose_team\s*提名车队/g, "在圆桌点选提名远征车队")
+    .replace(
+      /（不要发长篇\s*Markdown\s*列表），发言后立即调用\s*finish_speech\s*交麦/g,
+      "（保持自然短句交锋），发言完毕后点击下方按钮移交麦序",
+    )
+    .replace(/发言后立即调用\s*finish_speech\s*交麦/g, "发言完毕后点击下方按钮移交麦序")
+    .replace(/，请直接调用\s*vote_team/g, "，请直接在下方加盖白章或黑章表决")
+    .replace(/最终由刺客调用\s*assassinate\(targetSeat\)\s*落刀/g, "最终由刺客锁定目标一剑封喉")
+    .replace(
+      /点击【入座参赛】或调用\s*join_lobby\s*加入圆桌/g,
+      "点击下方【入座圆桌契约】即可入席参赛",
+    )
+    .replace(/调用\s*submit_quest_card(?:\([^)]*\))?/g, "在下方选择圣杯任务卡")
+    .replace(/调用\s*[a-z_]+(?:\([^)]*\))?\s*/g, "")
+    .replace(/\s*Markdown\s*/gi, "长篇");
+}
+
 function buildLineupChips(view: PlayerView): { label: string; side: "good" | "evil" }[] {
   const opts = view.roleOptions;
   const good: { label: string; side: "good" | "evil" }[] = [];
@@ -191,11 +215,11 @@ function LedgerPanel({
                 <table className="av-matrix-table">
                   <thead>
                     <tr>
-                      <th>车次</th>
-                      <th>队长/车队</th>
+                      <th>轮</th>
+                      <th>车队</th>
                       {seatNumbers.map((sn) => (
                         <th key={sn} className="center">
-                          #{sn}
+                          {sn}
                         </th>
                       ))}
                       <th className="right">结果</th>
@@ -210,9 +234,14 @@ function LedgerPanel({
                             Q{rec.questNumber}-{rec.attemptNumber}
                           </td>
                           <td className="av-td-team">
-                            <span className="av-leader-mini">👑#{rec.leaderSeat}</span>
-                            <span className="av-team-mini">
-                              [{rec.teamSeats.map((s) => `#${s}`).join(",")}]
+                            <span className="av-leader-mini" title={`本任队长 #${rec.leaderSeat}`}>
+                              👑{rec.leaderSeat}
+                            </span>
+                            <span
+                              className="av-team-mini"
+                              title={`提名车队：${rec.teamSeats.map((s) => `#${s}`).join("、")}`}
+                            >
+                              {rec.teamSeats.join(",")}
                             </span>
                           </td>
                           {seatNumbers.map((sn) => {
@@ -239,7 +268,7 @@ function LedgerPanel({
                                     onTeam ? " (本车成员)" : ""
                                   }：${entry.approve ? "白章赞成" : "黑章反对"}`}
                                 >
-                                  {onTeam ? "🛡️" : ""}
+                                  {onTeam && <span className="av-sr-only">🛡️</span>}
                                   {entry.approve ? "赞" : "反"}
                                 </span>
                               </td>
@@ -647,93 +676,83 @@ export function App() {
   const votedCount = view.seats.filter((s) => s.hasVotedTeam).length;
   const use3DStage = webglAvailable && renderMode === "3d";
 
-  // Translucent floating glassmorphic 5-Quest Grail Rail for the top edge of the 3D Sanctum
+  // Centered ultra-slim floating 5-Quest Grail capsule for the top of the 3D Sanctum
   const floatingQuestOverlay = (
-    <section className="av-hud-glass av-hud-quest-bar" aria-label="圣杯任务进度">
-      <div className="av-hud-quest-head">
-        <span className="av-board-title">
-          <HolyGrailIcon className="av-svg-sm" />
-          <span>五轮圣杯远征</span>
-        </span>
-        <div className="av-score-pills">
-          <span className="av-score-good">圣杯 {view.successQuestCount}/3</span>
-          <span className="av-score-evil">陷落 {view.failQuestCount}/3</span>
-        </div>
+    <section className="av-hud-glass av-hud-quest-capsule" aria-label="圣杯任务进度">
+      <div className="av-hud-score-compact" title="蓝方圣杯成功 vs 红方任务陷落">
+        <span className="av-score-good-mini">🏆 {view.successQuestCount}</span>
+        <span className="av-score-sep">:</span>
+        <span className="av-score-evil-mini">🗡️ {view.failQuestCount}</span>
       </div>
-
-      <div className="av-quest-rail av-quest-rail-hud">
+      <span className="av-hud-divider" aria-hidden="true" />
+      <div className="av-quest-capsule-rail">
         {view.questTrack.map((slot) => (
           <div
             key={slot.questNumber}
-            className={`av-quest-slot status-${slot.status.toLowerCase()}`}
+            className={`av-qcoin status-${slot.status.toLowerCase()}`}
             title={
               slot.twoFailsRequired
                 ? `第 ${slot.questNumber} 轮：需 ${slot.teamSize} 人上车（保护轮：至少 2 张破坏卡才算失败）`
                 : `第 ${slot.questNumber} 轮：需 ${slot.teamSize} 人上车`
             }
           >
-            <div className="av-quest-top">
-              <span>Q{slot.questNumber}</span>
-              {slot.twoFailsRequired && <span className="av-protect-tag">2败盾</span>}
-            </div>
-            <div className="av-quest-medallion">
+            <span className="av-qcoin-idx">Q{slot.questNumber}</span>
+            <span className="av-qcoin-badge">
               {slot.status === "SUCCEEDED" ? (
-                <HolyGrailIcon className="av-svg-sm" />
+                <HolyGrailIcon className="av-svg-xs" />
               ) : slot.status === "FAILED" ? (
-                <SabotageDaggerIcon className="av-svg-sm" />
+                <SabotageDaggerIcon className="av-svg-xs" />
               ) : (
                 slot.teamSize
               )}
-            </div>
-            <div className="av-quest-foot">
-              {slot.successCount !== undefined && slot.failCount !== undefined
-                ? `${slot.successCount}成·${slot.failCount}败`
-                : `${slot.teamSize}人`}
-            </div>
+            </span>
+            {slot.twoFailsRequired && (
+              <span className="av-qcoin-shield" title="第 4 轮双败保护">
+                2败
+              </span>
+            )}
+            {slot.successCount !== undefined && slot.failCount !== undefined && (
+              <span className="av-qcoin-res">
+                {slot.successCount}:{slot.failCount}
+              </span>
+            )}
           </div>
         ))}
       </div>
     </section>
   );
 
-  // Translucent floating glassmorphic 5-Reject Track for the bottom edge of the 3D Sanctum
+  // Compact inline 5-Reject jewel pips embedded inside the unified 3D bottom capsule bar
   const floatingRejectOverlay = (
-    <section className="av-hud-glass av-hud-reject-bar" aria-label="流票计数轨">
-      <div className="av-reject-head">
-        <span>流票火盆轨（连流 5 次红方直胜）</span>
-        <span
-          style={{
-            fontWeight: 700,
-            color: view.isHammerProposal ? "var(--evil-bright)" : "var(--gold-bright)",
-          }}
-        >
-          {view.proposalAttempt ? `第 ${view.proposalAttempt} 任队长 · ` : ""}
-          流票 {view.rejectedCount} / 5
-        </span>
-      </div>
-      <div className="av-reject-pips">
+    <div
+      className="av-reject-inline"
+      aria-label="流票计数轨"
+      title="同轮连续 5 次流票红方直胜，第 5 任队长为强制尾车（Hammer）"
+    >
+      <span className="av-reject-inline-label">流票</span>
+      <div className="av-reject-dots">
         {[1, 2, 3, 4, 5].map((idx) => (
-          <div
+          <span
             key={idx}
             className={[
-              "av-reject-pip",
+              "av-reject-dot",
               idx <= view.rejectedCount ? "filled" : "",
               idx === 5 ? "hammer" : "",
               idx === 5 && view.isHammerProposal ? "armed" : "",
             ]
               .filter(Boolean)
               .join(" ")}
+            title={idx === 5 ? "第 5 次流票 · 强制尾车 (Hammer)" : `第 ${idx} 次流票`}
           >
-            {idx === 5 ? "5 · 尾车 Hammer" : `流票 ${idx}`}
-          </div>
+            {idx === 5 ? "🔨" : ""}
+          </span>
         ))}
       </div>
-      {view.isHammerProposal && (
-        <div className="av-hammer-alert">
-          ⚡ 尾车警报（Hammer）：本车若再遭公投否决，红方将直接获胜！
-        </div>
-      )}
-    </section>
+      <span className={`av-reject-inline-count ${view.isHammerProposal ? "urgent" : ""}`}>
+        {view.rejectedCount}/5
+      </span>
+      {view.isHammerProposal && <span className="av-hammer-chip">⚡尾车</span>}
+    </div>
   );
 
   return (
@@ -1376,7 +1395,7 @@ export function App() {
                     ? "💬 群聊开放"
                     : "🤫 禁言落子"}
               </span>
-              <span>{view.publicChatPolicy.guidance}</span>
+              <span>{humanizeGuidanceText(view.publicChatPolicy.guidance)}</span>
             </div>
 
             {/* 1. LOBBY ALTAR */}
@@ -1589,7 +1608,7 @@ export function App() {
                     </button>
                   </>
                 ) : (
-                  <div className="av-wait-note">{you.actionHint}</div>
+                  <div className="av-wait-note">{humanizeGuidanceText(you.actionHint)}</div>
                 )}
               </>
             )}
@@ -1653,7 +1672,7 @@ export function App() {
                     </button>
                   </>
                 ) : (
-                  <div className="av-wait-note">{you.actionHint}</div>
+                  <div className="av-wait-note">{humanizeGuidanceText(you.actionHint)}</div>
                 )}
               </>
             )}
@@ -1696,7 +1715,7 @@ export function App() {
                   <div className="av-wait-note">
                     {you.hasVotedTeam
                       ? `✓ 你已暗扣【${you.myTeamVote ? "⚪ 白章赞成" : "⚫ 黑章反对"}】，待全员落章后同步亮票。`
-                      : you.actionHint}
+                      : humanizeGuidanceText(you.actionHint)}
                   </div>
                 )}
               </>
@@ -1750,7 +1769,7 @@ export function App() {
                     </button>
                   </div>
                 ) : (
-                  <div className="av-wait-note">{you.actionHint}</div>
+                  <div className="av-wait-note">{humanizeGuidanceText(you.actionHint)}</div>
                 )}
               </>
             )}
@@ -1785,7 +1804,7 @@ export function App() {
                     </button>
                   </>
                 ) : (
-                  <div className="av-wait-note">{you.actionHint}</div>
+                  <div className="av-wait-note">{humanizeGuidanceText(you.actionHint)}</div>
                 )}
               </>
             )}

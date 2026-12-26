@@ -11,6 +11,7 @@ import {
   createQuestChaliceRig,
   createRejectBrazierRig,
   createRoundTableRig,
+  SEAT_RING_RADIUS,
   TABLE_TOP_Y,
   type HallRig,
   type KnightPieceRig,
@@ -56,16 +57,16 @@ export interface CamelotEngineCallbacks {
 
 const CAMERA_PRESETS: Record<CameraPreset, { pos: THREE.Vector3; target: THREE.Vector3 }> = {
   standard: {
-    pos: new THREE.Vector3(0, 6.45, 8.15),
-    target: new THREE.Vector3(0, 0.35, 0.08),
+    pos: new THREE.Vector3(0, 7.35, 9.45),
+    target: new THREE.Vector3(0, 0.16, 0.12),
   },
   tactical: {
-    pos: new THREE.Vector3(0, 10.25, 2.45),
-    target: new THREE.Vector3(0, 0.2, 0.05),
+    pos: new THREE.Vector3(0, 11.45, 2.55),
+    target: new THREE.Vector3(0, 0.15, 0.05),
   },
   dramatic: {
-    pos: new THREE.Vector3(1.15, 3.45, 6.25),
-    target: new THREE.Vector3(0, 0.85, -0.05),
+    pos: new THREE.Vector3(1.15, 3.85, 7.15),
+    target: new THREE.Vector3(0, 0.72, 0.0),
   },
 };
 
@@ -116,6 +117,7 @@ export class CamelotSceneEngine {
   // Lighting rig
   private readonly hemiLight: THREE.HemisphereLight;
   private readonly keyLight: THREE.DirectionalLight;
+  private readonly fillLight: THREE.DirectionalLight;
   private readonly rimLight: THREE.DirectionalLight;
   private readonly centerPointLight: THREE.PointLight;
   private readonly speakerSpotLight: THREE.SpotLight;
@@ -213,7 +215,7 @@ export class CamelotSceneEngine {
     this.controls.minPolarAngle = 0.3;
     this.controls.maxPolarAngle = 1.22;
     this.controls.minDistance = 5.2;
-    this.controls.maxDistance = 14.8;
+    this.controls.maxDistance = 16.5;
     this.controls.rotateSpeed = 0.65;
     this.controls.zoomSpeed = 0.8;
     this.controls.addEventListener("start", this.handleOrbitStart);
@@ -246,10 +248,18 @@ export class CamelotSceneEngine {
     this.keyLight.shadow.normalBias = 0.02;
     this.scene.add(this.keyLight);
 
+    // Warm champagne front-left grazing fill light to sculpt bronze warhorse faces & basalt facets
+    this.fillLight = new THREE.DirectionalLight(
+      initialLight ? 0xfff3de : 0xd8c39e,
+      initialLight ? 0.35 : 0.48,
+    );
+    this.fillLight.position.set(-5.8, 7.2, 6.8);
+    this.scene.add(this.fillLight);
+
     // Cool subtle moonlight rim carving rear statues & warhorse manes cleanly
     this.rimLight = new THREE.DirectionalLight(
       initialLight ? 0xb5cff2 : 0x8fb5eb,
-      initialLight ? 0.45 : 0.62,
+      initialLight ? 0.45 : 0.68,
     );
     this.rimLight.position.set(-7.5, 5.8, -7.5);
     this.scene.add(this.rimLight);
@@ -418,11 +428,14 @@ export class CamelotSceneEngine {
     this.keyLight.color.setHex(isLight ? 0xfff2da : 0xe4ecfa);
     this.keyLight.intensity = isLight ? 1.32 : 1.18;
 
+    this.fillLight.color.setHex(isLight ? 0xfff3de : 0xd8c39e);
+    this.fillLight.intensity = isLight ? 0.35 : 0.48;
+
     this.rimLight.color.setHex(isLight ? 0xb5cff2 : 0x8fb5eb);
-    this.rimLight.intensity = isLight ? 0.45 : 0.62;
+    this.rimLight.intensity = isLight ? 0.45 : 0.68;
 
     for (const light of this.hallRig.brazierLights) {
-      light.intensity = isLight ? 1.1 : 2.6;
+      light.intensity = isLight ? 0.9 : 1.9;
     }
 
     for (const ray of this.hallRig.godRays) {
@@ -523,31 +536,6 @@ export class CamelotSceneEngine {
         speakerWorldPos = rig.root.position;
       }
 
-      // Organic Molten Wax Vote Seal visualization
-      if (view.phase === "TEAM_VOTE" && seatData.hasVotedTeam) {
-        rig.voteSeal.visible = true;
-        rig.voteSealMat.color.setHex(0xdcb460);
-        rig.voteSealMat.emissive.setHex(0xb88628);
-        rig.voteSealMat.emissiveIntensity = 0.4;
-      } else if (
-        seatData.lastPublicVote !== undefined &&
-        view.phase !== "TEAM_VOTE" &&
-        view.phase !== "LOBBY"
-      ) {
-        rig.voteSeal.visible = true;
-        if (seatData.lastPublicVote) {
-          rig.voteSealMat.color.setHex(0xe8f0ff);
-          rig.voteSealMat.emissive.setHex(0x3a82f6);
-          rig.voteSealMat.emissiveIntensity = 0.42;
-        } else {
-          rig.voteSealMat.color.setHex(0x32121b);
-          rig.voteSealMat.emissive.setHex(0xd92648);
-          rig.voteSealMat.emissiveIntensity = 0.55;
-        }
-      } else {
-        rig.voteSeal.visible = false;
-      }
-
       // Strict Fog-of-War GLSL swirling organic shadow mist & astral constellation
       const isSeenEvil = showVision && visibleEvil.includes(seatData.seat);
       const isEvilAlly =
@@ -562,7 +550,7 @@ export class CamelotSceneEngine {
         rig.visionMysticMesh.visible = isMerlinCand;
       }
 
-      rig.targetLift = isPickedTeam || isPickedAssassin ? 0.14 : isOnTeam ? 0.05 : 0;
+      rig.targetLift = isPickedTeam || isPickedAssassin ? 0.12 : isOnTeam ? 0.07 : 0;
     }
 
     if (speakerWorldPos) {
@@ -589,14 +577,14 @@ export class CamelotSceneEngine {
         rig.chaliceModel.visible = true;
         rig.daggerModel.visible = false;
         rig.coreOrb.visible = true;
-        rig.coreMat.opacity = 0.92;
-        rig.coreMat.color.setHex(0x8bcaff);
-        rig.coreMat.emissive.setHex(0x4b9eff);
-        rig.coreMat.emissiveIntensity = 1.85;
+        rig.coreMat.opacity = 0.88;
+        rig.coreMat.color.setHex(0x7cbfff);
+        rig.coreMat.emissive.setHex(0x3b88f0);
+        rig.coreMat.emissiveIntensity = 1.05;
         for (const m of rig.chaliceMats) {
-          m.color.setHex(0xf2cf7c);
-          m.emissive.setHex(0x2862bd);
-          m.emissiveIntensity = 0.36;
+          m.color.setHex(0xffe49c);
+          m.emissive.setHex(0x9c6e18);
+          m.emissiveIntensity = 0.3;
         }
         rig.activeRingMat.opacity = 0;
       } else if (slot.status === "FAILED") {
@@ -608,14 +596,14 @@ export class CamelotSceneEngine {
         rig.chaliceModel.visible = true;
         rig.daggerModel.visible = false;
         rig.coreOrb.visible = true;
-        rig.coreMat.opacity = 0.65;
+        rig.coreMat.opacity = 0.72;
         rig.coreMat.color.setHex(0xffe19c);
         rig.coreMat.emissive.setHex(0xdcb460);
-        rig.coreMat.emissiveIntensity = 1.2;
+        rig.coreMat.emissiveIntensity = 0.72;
         for (const m of rig.chaliceMats) {
-          m.color.setHex(0xebd089);
-          m.emissive.setHex(0x9e7122);
-          m.emissiveIntensity = 0.25;
+          m.color.setHex(0xf2d280);
+          m.emissive.setHex(0x7a5614);
+          m.emissiveIntensity = 0.24;
         }
         rig.activeRingMat.opacity = 0.92;
       } else {
@@ -623,9 +611,9 @@ export class CamelotSceneEngine {
         rig.daggerModel.visible = false;
         rig.coreOrb.visible = false;
         for (const m of rig.chaliceMats) {
-          m.color.setHex(snap.isLight ? 0x9c8764 : 0x70624c);
-          m.emissive.setHex(0x000000);
-          m.emissiveIntensity = 0;
+          m.color.setHex(snap.isLight ? 0xd4b472 : 0xc8a45e);
+          m.emissive.setHex(0x2b1d07);
+          m.emissiveIntensity = 0.12;
         }
         rig.activeRingMat.opacity = 0;
       }
@@ -640,6 +628,21 @@ export class CamelotSceneEngine {
       const lit = rig.index <= rejects || (rig.isHammer && isHammer);
       rig.flameGroup.visible = lit;
       rig.glowOrb.visible = lit;
+      if (lit) {
+        if (rig.isHammer) {
+          rig.gemMat.color.setHex(0xf23d5d);
+          rig.gemMat.emissive.setHex(0xd9183c);
+          rig.gemMat.emissiveIntensity = 1.1;
+        } else {
+          rig.gemMat.color.setHex(0xf0b854);
+          rig.gemMat.emissive.setHex(0xd98a24);
+          rig.gemMat.emissiveIntensity = 0.85;
+        }
+      } else {
+        rig.gemMat.color.setHex(snap.isLight ? 0x3b352c : 0x161c2a);
+        rig.gemMat.emissive.setHex(0x000000);
+        rig.gemMat.emissiveIntensity = 0;
+      }
     }
   }
 
@@ -652,6 +655,7 @@ export class CamelotSceneEngine {
 
     this.tableRig.excaliburGroup.visible = !isAssassination;
     this.tableRig.assassinBladeGroup.visible = isAssassination;
+    this.tableRig.assassinBladeAuraMesh.visible = isAssassination;
 
     if (isAssassination || isEvilWin || isHammerProposal) {
       this.tableRig.runeRingMat.emissive.setHex(0xe02848);
@@ -702,29 +706,38 @@ export class CamelotSceneEngine {
     }
     this.arcMaterials = [];
 
-    const addManaArc = (seatNum: number, colorHex: number, radius: number, peakHeight: number) => {
+    const addInlaidRuneTrack = (seatNum: number, colorHex: number, trackWidth: number) => {
       const rig = this.knightRigs.find((r) => !r.isEmpty && r.seat === seatNum);
       if (!rig) return;
-      const start = new THREE.Vector3(0, TABLE_TOP_Y + 0.95, 0);
-      const end = new THREE.Vector3(rig.root.position.x, TABLE_TOP_Y + 0.56, rig.root.position.z);
-      const mid = start.clone().lerp(end, 0.5);
-      mid.y += peakHeight;
+      const rx = rig.root.position.x;
+      const rz = rig.root.position.z;
+      const dist = Math.hypot(rx, rz);
+      if (dist < 1.2) return;
 
-      const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
-      const tubeGeo = new THREE.TubeGeometry(curve, 36, radius, 8, false);
+      const ux = rx / dist;
+      const uz = rz / dist;
+      const rStart = 0.8;
+      const rEnd = Math.max(rStart + 0.4, dist - 0.42);
+      const trackLen = rEnd - rStart;
+      const rMid = (rStart + rEnd) * 0.5;
+
+      const geo = new THREE.PlaneGeometry(trackLen, trackWidth, 20, 1);
+      geo.rotateX(-Math.PI / 2);
       const mat = createManaRibbonMaterial(colorHex);
-      const mesh = new THREE.Mesh(tubeGeo, mat);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(ux * rMid, TABLE_TOP_Y + 0.016, uz * rMid);
+      mesh.rotation.y = -Math.atan2(uz, ux);
       this.arcsGroup.add(mesh);
       this.arcMaterials.push(mat);
     };
 
     if (view.phase !== "GAME_OVER" && view.phase !== "ASSASSINATION") {
       for (const seatNum of activeExp) {
-        addManaArc(seatNum, 0x529ef0, 0.011, 0.65);
+        addInlaidRuneTrack(seatNum, 0x62a8f8, 0.078);
       }
     }
     if (activeAim > 0) {
-      addManaArc(activeAim, 0xe82a4c, 0.014, 0.56);
+      addInlaidRuneTrack(activeAim, 0xe82a4c, 0.09);
     }
   }
 
@@ -900,15 +913,13 @@ export class CamelotSceneEngine {
       const rig = this.questRigs[i];
       const status = this.snapshot?.view.questTrack[i]?.status;
       if (status === "ACTIVE") {
-        rig.chaliceModel.position.y = rig.baseY + 0.07 + Math.sin(t * 2.6 + i) * 0.035;
-        rig.chaliceModel.rotation.y = t * 0.45;
+        rig.chaliceModel.position.y = rig.baseY + 0.055 + Math.sin(t * 2.6 + i) * 0.025;
+        rig.chaliceModel.rotation.y = t * 0.4;
         rig.activeRing.rotation.z = t * 1.1;
-        rig.coreOrb.position.y = 0.58 + Math.sin(t * 3.0 + i) * 0.035;
-        rig.coreOrb.rotation.y = t * 1.4;
+        rig.coreOrb.position.y = rig.chaliceModel.position.y + 0.485;
       } else if (status === "SUCCEEDED") {
-        rig.chaliceModel.position.y = rig.baseY + 0.025 + Math.sin(t * 1.9 + i) * 0.02;
-        rig.coreOrb.position.y = 0.56 + Math.sin(t * 2.4 + i) * 0.028;
-        rig.coreOrb.rotation.y = t * 1.1;
+        rig.chaliceModel.position.y = rig.baseY + 0.02 + Math.sin(t * 1.8 + i) * 0.014;
+        rig.coreOrb.position.y = rig.chaliceModel.position.y + 0.485;
       } else if (status === "FAILED") {
         rig.daggerMistMat.uniforms.uTime.value = t;
       } else {
@@ -916,7 +927,7 @@ export class CamelotSceneEngine {
       }
     }
 
-    // 5. Animated GLSL Fire Shaders (Table Reject Candles + 4 Three-Branch Candelabra)
+    // 5. Animated GLSL Fire Shaders (Inlaid Reject Seals + 4 Outer Candelabra)
     for (const bRig of this.brazierRigs) {
       if (bRig.flameGroup.visible) {
         for (const fm of bRig.flameMats) {
@@ -928,7 +939,7 @@ export class CamelotSceneEngine {
       fm.uniforms.uTime.value = t;
     }
     for (let i = 0; i < this.hallRig.brazierLights.length; i++) {
-      const baseInt = this.isLightTheme ? 1.1 : 2.6;
+      const baseInt = this.isLightTheme ? 0.9 : 1.9;
       const flick = Math.sin(t * 6.5 + i * 1.9) * 0.08 + Math.sin(t * 12.1 + i) * 0.04;
       this.hallRig.brazierLights[i].intensity = baseInt * (1 + flick);
     }
@@ -944,7 +955,7 @@ export class CamelotSceneEngine {
 
       if (rig.crownGroup.visible) {
         rig.crownGroup.rotation.y = t * 0.85;
-        rig.crownGroup.position.y = 1.14 + Math.sin(t * 2.4) * 0.04;
+        rig.crownGroup.position.y = 0.94 + Math.sin(t * 2.4) * 0.032;
       }
 
       if (rig.speakerWave.visible) {
@@ -995,19 +1006,26 @@ export class CamelotSceneEngine {
   private projectSeatsToScreen(): void {
     if (!this.callbacks.onProjectSeats || this.knightRigs.length === 0) return;
 
+    const outerR = SEAT_RING_RADIUS + 1.04;
     const projections: SeatProjection[] = [];
     for (const rig of this.knightRigs) {
+      const rx = rig.root.position.x;
+      const rz = rig.root.position.z;
+      const len = Math.hypot(rx, rz);
+      const ux = len > 0.001 ? rx / len : 0;
+      const uz = len > 0.001 ? rz / len : -1;
+
       this.tempVec.set(
-        rig.root.position.x,
-        TABLE_TOP_Y + (rig.isEmpty ? 0.34 : 1.04) + rig.pieceLiftGroup.position.y,
-        rig.root.position.z,
+        ux * outerR,
+        TABLE_TOP_Y + 0.22 + rig.pieceLiftGroup.position.y * 0.35,
+        uz * outerR,
       );
       this.tempVec.project(this.camera);
 
       const visible = this.tempVec.z >= -1 && this.tempVec.z <= 1;
       const xPx = (this.tempVec.x * 0.5 + 0.5) * this.width;
       const yPx = (-this.tempVec.y * 0.5 + 0.5) * this.height;
-      const depthScale = Math.min(1.06, Math.max(0.84, 1.06 - (this.tempVec.z - 0.86) * 0.85));
+      const depthScale = Math.min(1.04, Math.max(0.86, 1.04 - (this.tempVec.z - 0.88) * 0.72));
 
       projections.push({
         seat: rig.seat,
